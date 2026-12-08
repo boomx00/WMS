@@ -2,7 +2,10 @@
 //
 // Product Movement — one row per SKU, read straight off the
 // location_stock_events ledger:
-//   In:  Production  INBOUND / DEFAULT_INBOUND (PDA pallet inbound, by MO)
+//   In:  Production  INBOUND / DEFAULT_INBOUND (PDA pallet inbound, by MO),
+//                    plus Adjust Pallet Qty corrections (ADJUSTMENT rows
+//                    carrying an MO number) netted into the same MO — on
+//                    the office day the correction was made
 //        Other       OTHER_INBOUND  (Other Transactions → Inbound)
 //   Out: Sales Orders SHIP against a sales order or Tambahan batch
 //        Other        OTHER_OUTBOUND (Other Transactions → Outbound)
@@ -105,6 +108,13 @@ export async function getOfficeDayStartMinutes(): Promise<number> {
 
 const qtySum = sql<number>`coalesce(sum(${e.quantity}), 0)`.mapWith(Number);
 
+// Production inbound by MO: the inbound rows themselves, plus an Adjust
+// Pallet Qty correction of a pallet (its ADJUSTMENT row carries the MO).
+const isProductionIn = or(
+  inArray(e.type, ["INBOUND", "DEFAULT_INBOUND"]),
+  and(eq(e.type, "ADJUSTMENT"), isNotNull(e.workOrderNumber))
+);
+
 type Bucket = "productionIn" | "otherIn" | "salesOut" | "otherOut";
 type SkuInfo = { itemId: number; sku: string; name: string };
 
@@ -178,7 +188,7 @@ async function getMovement(inWindow: ReturnType<typeof and>): Promise<MovementRo
       })
       .from(e)
       .innerJoin(items, eq(e.itemId, items.id))
-      .where(and(inArray(e.type, ["INBOUND", "DEFAULT_INBOUND"]), inWindow))
+      .where(and(isProductionIn, inWindow))
       .groupBy(e.workOrderNumber, e.itemId, items.sku, items.name),
 
     db
@@ -494,7 +504,9 @@ export async function getNetGrowth(endDate: string | null | undefined, days: num
   const minutes = sql.raw(String(Math.trunc(startMinutes)));
   const officeDate = sql<string>`to_char(((${e.createdAt} AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Jakarta') - make_interval(mins => ${minutes}))::date, 'YYYY-MM-DD')`;
 
-  const isIn = sql`${e.type} in ('INBOUND', 'DEFAULT_INBOUND', 'OTHER_INBOUND')`;
+  // Inbound = Production (incl. Adjust Pallet Qty corrections, see
+  // isProductionIn) + Other Inbound.
+  const isIn = sql`(${e.type} in ('INBOUND', 'DEFAULT_INBOUND', 'OTHER_INBOUND') or (${e.type} = 'ADJUSTMENT' and ${e.workOrderNumber} is not null))`;
   // SHIP of a deleted SO (no sales order / Tambahan left) is left out, same
   // as Product Movement: DELETE_SO already put that stock back.
   const isOut = sql`((${e.type} = 'SHIP' and (${e.salesOrderId} is not null or ${e.tambahanOrderId} is not null)) or ${e.type} = 'OTHER_OUTBOUND')`;

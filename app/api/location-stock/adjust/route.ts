@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getItemQtyUnits, qtyDecimalsError } from "@/lib/units";
 import { roundQty } from "@/lib/uom";
 import { db } from "@/lib/db";
-import { items, locationStock, locationStockEvents } from "@/db/schema";
+import { items, locationStock, locationStockEvents, stockAdjustmentLogs } from "@/db/schema";
 import { eq, and, ne, inArray } from "drizzle-orm";
 import { getSession } from "@/lib/auth";
 import { denyUnlessAllowed } from "@/lib/pagePermissions";
@@ -26,6 +26,9 @@ function sanitize(input: string): string {
 //
 // For every other location, newQuantity is the plain grand total, same as
 // before — there's no marked/unmarked concept anywhere else.
+//
+// Every successful adjustment is also written to stock_adjustment_logs
+// (kind LOCATION) — the history list under System Control → Adjust Location.
 //
 // Single-SKU safety check, for "Only 1 SKU" location types (today: RACK):
 // if the location already has a DIFFERENT item with nonzero stock
@@ -140,13 +143,29 @@ export async function PATCH(req: NextRequest) {
       }
 
       // Untagged correction — nudges the unmarked pool by exactly what's needed.
-      await tx.insert(locationStockEvents).values({
-        type: "PICKING",
+      const [event] = await tx
+        .insert(locationStockEvents)
+        .values({
+          type: "PICKING",
+          itemId: item.id,
+          sourceLocationId: null,
+          destinationLocationId: location.id,
+          salesOrderId: null,
+          quantity: ledgerDelta,
+          userId: session.userId,
+        })
+        .returning({ id: locationStockEvents.id });
+
+      await tx.insert(stockAdjustmentLogs).values({
+        kind: "LOCATION",
+        locationId: location.id,
         itemId: item.id,
-        sourceLocationId: null,
-        destinationLocationId: location.id,
-        salesOrderId: null,
-        quantity: ledgerDelta,
+        previousQuantity: currentUnmarked,
+        newQuantity: Number(newQuantity),
+        delta: ledgerDelta,
+        unmarkedOnly: true,
+        reason: reason || null,
+        eventId: event.id,
         userId: session.userId,
       });
     });
@@ -179,12 +198,27 @@ export async function PATCH(req: NextRequest) {
       await tx.insert(locationStock).values({ locationId: location.id, itemId: item.id, quantity: newQuantity });
     }
 
-    await tx.insert(locationStockEvents).values({
-      type: "ADJUSTMENT",
+    const [event] = await tx
+      .insert(locationStockEvents)
+      .values({
+        type: "ADJUSTMENT",
+        itemId: item.id,
+        sourceLocationId: null,
+        destinationLocationId: location.id,
+        quantity: delta,
+        userId: session.userId,
+      })
+      .returning({ id: locationStockEvents.id });
+
+    await tx.insert(stockAdjustmentLogs).values({
+      kind: "LOCATION",
+      locationId: location.id,
       itemId: item.id,
-      sourceLocationId: null,
-      destinationLocationId: location.id,
-      quantity: delta,
+      previousQuantity,
+      newQuantity: Number(newQuantity),
+      delta,
+      reason: reason || null,
+      eventId: event.id,
       userId: session.userId,
     });
   });

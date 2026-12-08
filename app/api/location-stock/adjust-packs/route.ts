@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { items, locations, locationStock, locationStockEvents, locationTypes } from "@/db/schema";
+import { items, locations, locationStock, locationStockEvents, locationTypes, stockAdjustmentLogs } from "@/db/schema";
 import { and, eq } from "drizzle-orm";
 import { getSession } from "@/lib/auth";
 import { denyUnlessAllowed } from "@/lib/pagePermissions";
@@ -13,6 +13,8 @@ import { adjustLoosePacks } from "@/lib/locationStock";
 //
 // Logged as one ADJUSTMENT ledger row with quantity 0 and loose_packs =
 // the signed change (e.g. -2), so carton ledgers stay untouched.
+// Also written to stock_adjustment_logs (kind PACKS, quantities in packs) —
+// the history list under System Control → Adjust Packs.
 // Covered by the Operations Freeze (lib/operationsFreeze.ts matches
 // /api/location-stock/*).
 
@@ -113,13 +115,28 @@ export async function PATCH(req: NextRequest) {
       if (delta === 0) return { previousPacks, delta };
 
       await adjustLoosePacks(tx, location.id, item.id, delta);
-      await tx.insert(locationStockEvents).values({
-        type: "ADJUSTMENT",
+      const [event] = await tx
+        .insert(locationStockEvents)
+        .values({
+          type: "ADJUSTMENT",
+          itemId: item.id,
+          sourceLocationId: null,
+          destinationLocationId: location.id,
+          quantity: 0,
+          loosePacks: delta,
+          userId: session.userId,
+        })
+        .returning({ id: locationStockEvents.id });
+
+      await tx.insert(stockAdjustmentLogs).values({
+        kind: "PACKS",
+        locationId: location.id,
         itemId: item.id,
-        sourceLocationId: null,
-        destinationLocationId: location.id,
-        quantity: 0,
-        loosePacks: delta,
+        previousQuantity: previousPacks,
+        newQuantity: newPacks,
+        delta,
+        reason: reason || null,
+        eventId: event.id,
         userId: session.userId,
       });
       return { previousPacks, delta };

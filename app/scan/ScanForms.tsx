@@ -67,6 +67,8 @@ export default function ScanForms() {
   </button>
 ))}
       </div>
+      {/* Forms stay form-width; the history lists below them use the full page. */}
+      <div className="[&_form]:max-w-2xl">
 {tab === "ADJUST_LOCATION" && <AdjustForm />}
 {tab === "INBOUND" && <InboundForm />}
 {tab === "SHIP" && <ShipForm />}
@@ -76,6 +78,7 @@ export default function ScanForms() {
 {tab === "ADJUST_PALLET_QTY" && <CorrectQtyForm />}
 {tab === "ADJUST_BULK" && <AdjustBulkForm />}
 {tab === "ADJUST_PACKS" && <AdjustPacksForm />}
+      </div>
     </div>
   );
 }

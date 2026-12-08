@@ -17,3 +17,4 @@ export * from "./otherTransactions";
 export * from "./packTransactions";
 export * from "./bulkAdjustments";
 export * from "./settings";
+export * from "./stockAdjustmentLogs";
