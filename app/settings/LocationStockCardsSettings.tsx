@@ -4,34 +4,11 @@ import { useEffect, useState } from "react";
 import { usePageLabels } from "@/lib/hooks/usePageLabels";
 import { useLanguage } from "@/lib/LanguageContext";
 import { unitName } from "@/lib/uom";
+import { LOCATION_STOCK_CARDS_LABELS } from "@/lib/labels/settingsLabels";
+export { LOCATION_STOCK_CARDS_LABELS };
 
 // English text for this tab until its keys are added to lib/pageLabels.ts
 // (settings_page); then they're editable on Settings → Translations.
-export const LOCATION_STOCK_CARDS_LABELS: Record<string, string> = {
-  location_stock_cards: "Location Stock Cards",
-  location_stock_cards_description:
-    "The cards at the top of the Location Stock page. Each card adds up the stock in the location types ticked for it. Units are optional: tick some to show the total in those units (a product counts in each one it has — e.g. Pack counts cartons × packs per carton plus loose packs); tick none to show each product in its own primary unit.",
-  card_name: "Card name",
-  card_location_types: "Location types",
-  card_units: "Show in units",
-  card_units_automatic: "Automatic (each product's primary unit)",
-  card_add: "Add card",
-  card_new: "New card",
-  card_edit: "Edit",
-  card_delete: "Delete",
-  card_move_up: "Move up",
-  card_move_down: "Move down",
-  card_none: "No cards yet — the Location Stock page shows none.",
-  card_confirm_delete: 'Delete the card "{name}"?',
-  card_pick_type: "Tick at least one location type.",
-  card_unknown_type: "(deleted type)",
-  default_lang: "English",
-  Indonesian: "Indonesian",
-  Chinese: "Chinese",
-  save: "Save",
-  cancel: "Cancel",
-};
-
 type Card = {
   id: number;
   name: string;
@@ -254,12 +231,12 @@ export default function LocationStockCardsSettings({ readOnly = false }: { readO
                   className="accent-amber-500"
                 />
                 {unitName(u, language)}
-                <span className="font-mono text-[11px] text-zinc-500">{u.code}</span>
+                <span className="font-mono text-[11px] text-zinc-400">{u.code}</span>
               </label>
             );
           })}
         </div>
-        <p className="text-xs text-zinc-500 mt-2">{unitsText(draft.unitIds)}</p>
+        <p className="text-xs text-zinc-400 mt-2">{unitsText(draft.unitIds)}</p>
       </div>
 
       <div className="flex gap-2">
@@ -280,19 +257,17 @@ export default function LocationStockCardsSettings({ readOnly = false }: { readO
 
   return (
     <div className="border border-zinc-800 rounded-lg p-5 bg-zinc-900/30 space-y-4">
-      <div>
-        <h2 className="text-sm font-medium mb-1">{labels.location_stock_cards}</h2>
-        <p className="text-xs text-zinc-500">{labels.location_stock_cards_description}</p>
-      </div>
+      {/* The tab header (SettingsForm) shows the title. */}
+      <p className="text-xs text-zinc-400">{labels.location_stock_cards_description}</p>
 
       {error && <p className="text-xs text-red-400">{error}</p>}
 
       {loading ? (
-        <p className="text-xs text-zinc-600">Loading...</p>
+        <p className="text-xs text-zinc-500">Loading...</p>
       ) : (
         <>
           {cards.length === 0 ? (
-            <p className="text-xs text-zinc-600">{labels.card_none}</p>
+            <p className="text-xs text-zinc-500">{labels.card_none}</p>
           ) : (
             <div className="space-y-2">
               {cards.map((card, index) =>
@@ -300,12 +275,12 @@ export default function LocationStockCardsSettings({ readOnly = false }: { readO
                   <div key={card.id}>{editor}</div>
                 ) : (
                   <div key={card.id} className="border border-zinc-800 rounded-lg px-4 py-3 flex gap-3 items-start">
-                    <span className="font-mono text-xs text-zinc-600 pt-0.5">{index + 1}</span>
+                    <span className="font-mono text-xs text-zinc-500 pt-0.5">{index + 1}</span>
                     <div className="flex-1 min-w-0 space-y-1">
                       <div className="text-sm text-zinc-200">
                         {card.name}
                         {(card.nameId || card.nameZh) && (
-                          <span className="ml-2 text-xs text-zinc-500">
+                          <span className="ml-2 text-xs text-zinc-400">
                             {[card.nameId, card.nameZh].filter(Boolean).join(" · ")}
                           </span>
                         )}
@@ -320,7 +295,7 @@ export default function LocationStockCardsSettings({ readOnly = false }: { readO
                           </span>
                         ))}
                       </div>
-                      <div className="text-xs text-zinc-500">
+                      <div className="text-xs text-zinc-400">
                         {labels.card_units}: {unitsText(card.unitIds)}
                       </div>
                     </div>

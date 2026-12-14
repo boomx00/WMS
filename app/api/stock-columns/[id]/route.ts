@@ -4,6 +4,7 @@ import { locations, stockColumns } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { getSession } from "@/lib/auth";
 import { denyUnlessAllowed } from "@/lib/pagePermissions";
+import { settingsEditKey } from "@/lib/settingsTabs";
 import { cleanColumnName, cleanColumnTranslation, columnNameTaken, locationsUsingColumn } from "@/lib/stockColumns";
 
 async function authorize() {
@@ -11,7 +12,7 @@ async function authorize() {
   if (!session) {
     return { error: NextResponse.json({ error: "Not logged in" }, { status: 401 }) };
   }
-  const denied = await denyUnlessAllowed(session, "settings.edit", { webOnly: false });
+  const denied = await denyUnlessAllowed(session, settingsEditKey("stockColumns"), { webOnly: false });
   if (denied) return { error: denied };
   return { error: null };
 }

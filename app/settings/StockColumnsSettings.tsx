@@ -2,8 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { usePageLabels } from "@/lib/hooks/usePageLabels";
-import { SETTINGS_WAREHOUSE_LABELS } from "@/lib/warehouseLabels";
-
+import { STOCK_COLUMNS_LABELS as FALLBACK_LABELS } from "@/lib/labels/settingsLabels";
 type Column = {
   id: number;
   name: string;
@@ -27,7 +26,7 @@ export default function StockColumnsSettings({
   readOnly?: boolean;
   warehouses: WarehouseOption[];
 }) {
-  const labels = usePageLabels("settings_page", SETTINGS_WAREHOUSE_LABELS);
+  const labels = usePageLabels("settings_page", FALLBACK_LABELS);
   const [warehouseId, setWarehouseId] = useState<number | null>(warehouses[0]?.id ?? null);
   const [columns, setColumns] = useState<Column[]>([]);
   const [loading, setLoading] = useState(true);
@@ -138,8 +137,8 @@ export default function StockColumnsSettings({
 
   return (
     <div className="border border-zinc-800 rounded-lg p-5 bg-zinc-900/30">
-      <h2 className="text-sm font-medium mb-1">{labels.stock_columns}</h2>
-      <p className="text-xs text-zinc-500 mb-4">{labels.stock_columns_description}</p>
+      {/* The tab header (SettingsForm) shows the title. */}
+      <p className="text-xs text-zinc-400 mb-4">{labels.stock_columns_description}</p>
 
       <div className="flex flex-wrap items-center gap-3 mb-4">
         <label htmlFor="stock-columns-warehouse" className="text-xs text-zinc-400">
@@ -199,18 +198,18 @@ export default function StockColumnsSettings({
       {error && <p className="text-xs text-red-400 mb-3">{error}</p>}
 
       {loading ? (
-        <p className="text-xs text-zinc-600">Loading...</p>
+        <p className="text-xs text-zinc-500">Loading...</p>
       ) : columns.length === 0 ? (
-        <p className="text-xs text-zinc-600">{labels.stock_column_none}</p>
+        <p className="text-xs text-zinc-500">{labels.stock_column_none}</p>
       ) : (
         <div className="border border-zinc-800 rounded-lg overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="bg-zinc-900 text-zinc-500 text-left">
+              <tr className="bg-zinc-900 text-zinc-400 text-left">
                 <th className="px-2 py-2 font-medium w-8">#</th>
                 <th className="px-2 py-2 font-medium whitespace-nowrap">
                   {labels.stock_column_name}
-                  <div className="font-normal text-xs text-zinc-600">{labels.default_lang}</div>
+                  <div className="font-normal text-xs text-zinc-500">{labels.default_lang}</div>
                 </th>
                 <th className="px-2 py-2 font-medium">{labels.Indonesian}</th>
                 <th className="px-2 py-2 font-medium">{labels.Chinese}</th>
@@ -221,7 +220,7 @@ export default function StockColumnsSettings({
             <tbody>
               {columns.map((column, index) => (
                 <tr key={column.id} className="border-t border-zinc-800/60">
-                  <td className="px-2 py-2 font-mono text-zinc-600">{index + 1}</td>
+                  <td className="px-2 py-2 font-mono text-zinc-500">{index + 1}</td>
                   {editingId === column.id ? (
                     <td className="px-2 py-2" colSpan={3}>
                       <form

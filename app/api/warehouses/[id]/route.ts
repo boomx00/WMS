@@ -4,6 +4,7 @@ import { locations, warehouses } from "@/db/schema";
 import { eq, sql } from "drizzle-orm";
 import { getSession } from "@/lib/auth";
 import { denyUnlessAllowed } from "@/lib/pagePermissions";
+import { settingsEditKey } from "@/lib/settingsTabs";
 import { isUniqueViolation } from "@/lib/locationAdmin";
 import { getLocationById, hasPurpose, PURPOSE_LABELS, type LocationPurpose } from "@/lib/locationRules";
 import {
@@ -92,7 +93,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
   const changesDefaults = DEFAULT_LOCATION_KEYS.some(({ key }) => body?.[key] !== undefined);
   if (changesDefaults) {
-    const denied = await denyUnlessAllowed(session, "settings.edit", { webOnly: false });
+    const denied = await denyUnlessAllowed(session, settingsEditKey("locations"), { webOnly: false });
     if (denied) return denied;
   }
   for (const { key, purpose } of DEFAULT_LOCATION_KEYS) {

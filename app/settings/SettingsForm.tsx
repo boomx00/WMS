@@ -9,7 +9,7 @@ import OperationsFreezeSetting from "./OperationsFreezeSetting";
 import AdjustmentApprovalSetting from "./AdjustmentApprovalSetting";
 import AccentColorSetting from "./AccentColorSetting";
 import BorderColorSetting from "./BorderColorSetting";
-import HighlightSettings, { HIGHLIGHT_LABELS } from "./HighlightSettings";
+import HighlightSettings from "./HighlightSettings";
 import type { HighlightOption } from "@/lib/highlightOptions";
 import PdaRulesSettings, { PDA_RULES_LABELS, type PdaRulesInitial } from "./PdaRulesSettings";
 import DefaultLocationsSetting, { MarkingSetting, type WarehouseDefaults } from "./DefaultLocationsSetting";
@@ -18,9 +18,29 @@ import { usePageLabels } from "@/lib/hooks/usePageLabels";
 import { formatOfficeHour } from "@/lib/officeDay";
 import { OFFICE_HOUR_SETTINGS_LABELS } from "@/lib/dashboardLabels";
 import type { StockOpnameCycle } from "@/lib/stockOpnameCycle";
+import { SETTINGS_TABS, settingsEditKey, settingsViewKey, type SettingsTab } from "@/lib/settingsTabs";
+import { SETTINGS_FORM_LABELS as FALLBACK_LABELS } from "@/lib/labels/settingsLabels";
+
+// Settings: a grouped tab menu on the left, the open tab on the right.
+// Each tab has its own view / edit permission (lib/settingsTabs.ts, set on
+// /permissions): no view → the tab isn't listed; view only → shown
+// read-only. The open tab is kept in the URL (?tab=…) so a refresh or a
+// shared link lands on it.
+// These tabs explain themselves inside their own card, so the header shows
+// just the title.
+const SELF_DESCRIBED_TABS = new Set<SettingsTab>(["stockColumns", "locationStockCards", "translations"]);
+
+type StockRuleKey =
+  | "allowDefaultCodeTransactions"
+  | "automaticInbound"
+  | "allowDefaultPicking"
+  | "allowNegativeFloorStock"
+  | "allowNegativeRackStock";
+
 export default function SettingsForm({
   initial,
   warehouses,
+  initialTab,
 }: {
   initial: {
     allowDefaultCodeTransactions: boolean;
@@ -43,335 +63,293 @@ export default function SettingsForm({
     pdaRules: PdaRulesInitial;
   };
   warehouses: WarehouseDefaults[];
+  initialTab: string | null;
 }) {
-  const [activeTab, setActiveTab] = useState<
-    "general" | "locations" | "pda" | "stockColumns" | "locationStockCards" | "translations" | "appearance"
-  >("general");
+  const can = useCan();
+  const labels = usePageLabels("settings_page", FALLBACK_LABELS);
   const cardLabels = usePageLabels("settings_page", LOCATION_STOCK_CARDS_LABELS);
   const pdaLabels = usePageLabels("settings_page", PDA_RULES_LABELS);
-  const canEdit = useCan()("settings.edit");
-  const appearanceLabels = usePageLabels("settings_page", { ...HIGHLIGHT_LABELS, appearance: "Appearance" });
 
-  const [allowDefaultCode, setAllowDefaultCode] = useState(initial.allowDefaultCodeTransactions);
-  const [automaticInbound, setAutomaticInbound] = useState(initial.automaticInbound);
-  const [automaticInboundFromRack, setAutomaticInboundFromRack] = useState(
-    initial.automaticInboundFromRack
-  );
-  const [allowUntrackedOutbound, setAllowUntrackedOutbound] = useState(initial.allowUntrackedOutbound);
-  const [allowDefaultPicking, setAllowDefaultPicking] = useState(initial.allowDefaultPicking);
-  const [allowNegativeFloorStock, setAllowNegativeFloorStock] = useState(initial.allowNegativeFloorStock);
-  const [allowNegativeRackStock, setAllowNegativeRackStock] = useState(initial.allowNegativeRackStock);
-  const [saving, setSaving] = useState(false);
-  const labels = usePageLabels("settings_page")
-  async function updateSetting(key: string, value: boolean) {
-    setSaving(true);
-    await fetch("/api/settings", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ [key]: value }),
-    });
-    setSaving(false);
+  // Tab names come from the translatable labels the tabs always used.
+  const tabLabel: Record<SettingsTab, string> = {
+    general: labels.general,
+    locations: labels.locations_marking,
+    pda: pdaLabels.pda_rules,
+    appearance: labels.appearance,
+    stockColumns: labels.stock_columns,
+    locationStockCards: cardLabels.location_stock_cards,
+    translations: labels.translations,
+  };
+
+  const tabs = SETTINGS_TABS.map((t) => {
+    const canEdit = can(settingsEditKey(t.key));
+    return { ...t, canEdit, canView: canEdit || can(settingsViewKey(t.key)) };
+  }).filter((t) => t.canView);
+
+  const [selected, setSelected] = useState<string | null>(initialTab);
+  const active = tabs.find((t) => t.key === selected) ?? tabs[0];
+
+  function selectTab(tab: SettingsTab) {
+    setSelected(tab);
+    // Keep it in the URL without a navigation (no refetch, no scroll jump).
+    const url = new URL(window.location.href);
+    url.searchParams.set("tab", tab);
+    window.history.replaceState(null, "", url);
   }
 
-  return (
-    <div className="max-w-2xl">
-      <header className="mb-8">
-        <h1 className="text-2xl font-semibold">{labels.page_header}</h1>
-        <p className="text-zinc-500 text-sm mt-1">
-          {labels.header_description}
-        </p>
-      </header>
-      <div className="flex flex-wrap gap-x-1 mb-6 border-b border-zinc-800">
-        <TabButton label={labels.general} active={activeTab === "general"} onClick={() => setActiveTab("general")} />
-        <TabButton
-          label={labels.locations_marking}
-          active={activeTab === "locations"}
-          onClick={() => setActiveTab("locations")}
-        />
-        <TabButton label={pdaLabels.pda_rules} active={activeTab === "pda"} onClick={() => setActiveTab("pda")} />
-        <TabButton
-          label={appearanceLabels.appearance}
-          active={activeTab === "appearance"}
-          onClick={() => setActiveTab("appearance")}
-        />
-        <TabButton
-          label={labels.stock_columns}
-          active={activeTab === "stockColumns"}
-          onClick={() => setActiveTab("stockColumns")}
-        />
-        <TabButton
-          label={cardLabels.location_stock_cards}
-          active={activeTab === "locationStockCards"}
-          onClick={() => setActiveTab("locationStockCards")}
-        />
-        <TabButton
-          label={labels.translations}
-          active={activeTab === "translations"}
-          onClick={() => setActiveTab("translations")}
-        />
+  if (!active) {
+    return (
+      <div className="max-w-2xl">
+        <PageHeader title={labels.page_header} description={labels.header_description} />
+        <div className="border border-zinc-800 rounded-lg p-8 text-center text-sm text-zinc-400">{labels.no_tabs}</div>
       </div>
+    );
+  }
 
-      {activeTab === "appearance" ? (
-        <div className="space-y-4">
-          {!canEdit && (
-            <p className="text-xs text-zinc-500 border border-zinc-800 rounded-md px-3 py-2">
-              {labels.access_information}
-            </p>
+  const readOnly = !active.canEdit;
+  const groups = Array.from(new Set(tabs.map((t) => t.group)));
+
+  return (
+    <div className="max-w-6xl">
+      <PageHeader title={labels.page_header} description={labels.header_description} />
+
+      <div className="flex flex-col md:flex-row gap-6 md:gap-8">
+        {/* Tab menu: a column on wide screens, a scrolling row on narrow ones. */}
+        <nav className="md:w-56 shrink-0">
+          <div className="flex md:flex-col gap-1 md:gap-4 overflow-x-auto pb-2 md:pb-0 border-b border-zinc-800 md:border-0">
+            {groups.map((group) => (
+              <div key={group} className="flex md:flex-col gap-1 shrink-0">
+                <div className="hidden md:block px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                  {group === "Operations" ? labels.group_operations : labels.group_display}
+                </div>
+                {tabs
+                  .filter((t) => t.group === group)
+                  .map((t) => (
+                    <button
+                      key={t.key}
+                      type="button"
+                      onClick={() => selectTab(t.key)}
+                      aria-current={t.key === active.key ? "page" : undefined}
+                      className={
+                        t.key === active.key
+                          ? "nav-current text-left px-3 py-2 rounded-md text-sm whitespace-nowrap"
+                          : "text-left px-3 py-2 rounded-md text-sm whitespace-nowrap text-zinc-300 hover:text-zinc-100 hover:bg-zinc-800/80 transition-colors"
+                      }
+                    >
+                      {tabLabel[t.key]}
+                      {!t.canEdit && <span className="ml-2 text-[10px] text-zinc-400">({labels.view_only})</span>}
+                    </button>
+                  ))}
+              </div>
+            ))}
+          </div>
+        </nav>
+
+        <section className="flex-1 min-w-0 max-w-3xl">
+          <div className="flex items-start justify-between gap-4 mb-6">
+            <div>
+              <h2 className="text-lg font-semibold text-zinc-50">{tabLabel[active.key]}</h2>
+              {!SELF_DESCRIBED_TABS.has(active.key) && (
+                <p className="text-sm text-zinc-400 mt-0.5">{labels[`tab_description_${active.key}`]}</p>
+              )}
+            </div>
+            {readOnly && (
+              <span
+                title={labels.view_only_hint}
+                className="shrink-0 text-[11px] font-medium uppercase tracking-wide px-2 py-1 rounded-md bg-zinc-800 text-zinc-200 border border-zinc-600"
+              >
+                {labels.view_only}
+              </span>
+            )}
+          </div>
+
+          {active.key === "general" && <GeneralTab initial={initial} readOnly={readOnly} />}
+
+          {active.key === "locations" && (
+            <div className="space-y-4">
+              <DefaultLocationsSetting readOnly={readOnly} warehouses={warehouses} />
+              <MarkingSetting readOnly={readOnly} initialEnabled={initial.markingEnabled} />
+            </div>
           )}
-          <AccentColorSetting readOnly={!canEdit} initial={initial.accentColor} />
-          <BorderColorSetting readOnly={!canEdit} initial={initial.borderColor} />
-          <HighlightSettings readOnly={!canEdit} initial={initial.highlightOptions} />
-        </div>
-      ) : activeTab === "translations" ? (
-        <PageLabelsSettings readOnly={!canEdit} />
-      ) : activeTab === "pda" ? (
-        <div className="space-y-4">
-          {!canEdit && (
-            <p className="text-xs text-zinc-500 border border-zinc-800 rounded-md px-3 py-2">
-              {labels.access_information}
-            </p>
+
+          {active.key === "pda" && <PdaRulesSettings readOnly={readOnly} initial={initial.pdaRules} />}
+
+          {active.key === "appearance" && (
+            <div className="space-y-4">
+              <AccentColorSetting readOnly={readOnly} initial={initial.accentColor} />
+              <BorderColorSetting readOnly={readOnly} initial={initial.borderColor} />
+              <HighlightSettings readOnly={readOnly} initial={initial.highlightOptions} />
+            </div>
           )}
-          <PdaRulesSettings readOnly={!canEdit} initial={initial.pdaRules} />
-        </div>
-      ) : activeTab === "locationStockCards" ? (
-        <LocationStockCardsSettings readOnly={!canEdit} />
-      ) : activeTab === "stockColumns" ? (
-        <StockColumnsSettings
-          readOnly={!canEdit}
-          warehouses={warehouses.map(({ id, name, isActive }) => ({ id, name, isActive }))}
+
+          {active.key === "stockColumns" && (
+            <StockColumnsSettings
+              readOnly={readOnly}
+              warehouses={warehouses.map(({ id, name, isActive }) => ({ id, name, isActive }))}
+            />
+          )}
+
+          {active.key === "locationStockCards" && <LocationStockCardsSettings readOnly={readOnly} />}
+
+          {active.key === "translations" && <PageLabelsSettings readOnly={readOnly} />}
+        </section>
+      </div>
+    </div>
+  );
+}
+
+function PageHeader({ title, description }: { title: string; description: string }) {
+  return (
+    <header className="mb-8">
+      <h1 className="text-2xl font-semibold">{title}</h1>
+      <p className="text-zinc-400 text-sm mt-1">{description}</p>
+    </header>
+  );
+}
+
+// A titled group of settings inside a tab.
+function SettingsSection({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="space-y-3">
+      <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-300">{title}</h3>
+      <div className="space-y-3">{children}</div>
+    </section>
+  );
+}
+
+// ------------------------------------------------------------
+// General tab
+// ------------------------------------------------------------
+
+function GeneralTab({
+  initial,
+  readOnly,
+}: {
+  initial: React.ComponentProps<typeof SettingsForm>["initial"];
+  readOnly: boolean;
+}) {
+  const labels = usePageLabels("settings_page", FALLBACK_LABELS);
+
+  // On / off stock rules, saved one at a time.
+  const [rules, setRules] = useState<Record<StockRuleKey, boolean>>({
+    allowDefaultCodeTransactions: initial.allowDefaultCodeTransactions,
+    automaticInbound: initial.automaticInbound,
+    allowDefaultPicking: initial.allowDefaultPicking,
+    allowNegativeFloorStock: initial.allowNegativeFloorStock,
+    allowNegativeRackStock: initial.allowNegativeRackStock,
+  });
+  const [savingRule, setSavingRule] = useState<StockRuleKey | null>(null);
+  const [ruleError, setRuleError] = useState<string | null>(null);
+
+  async function toggleRule(key: StockRuleKey) {
+    const next = !rules[key];
+    setRules((r) => ({ ...r, [key]: next }));
+    setSavingRule(key);
+    setRuleError(null);
+    try {
+      const res = await fetch("/api/settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ [key]: next }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error ?? "Failed to save");
+    } catch (err) {
+      setRules((r) => ({ ...r, [key]: !next }));
+      setRuleError(err instanceof Error ? err.message : "Failed to save");
+    } finally {
+      setSavingRule(null);
+    }
+  }
+
+  const stockRules: { key: StockRuleKey; label: string; description: string }[] = [
+    { key: "allowDefaultCodeTransactions", label: labels.allow_default, description: labels.allow_default_description },
+    { key: "automaticInbound", label: labels.automatic_inbound, description: labels.automatic_inbound_description },
+    // Hidden for now (still saved by the API if sent):
+    //   automaticInboundFromRack — automatic inbound for pallets already on a rack
+    //   allowUntrackedOutbound   — log outbound on a location with zero tracked stock
+    { key: "allowDefaultPicking", label: labels.default_picking, description: labels.default_picking_description },
+    {
+      key: "allowNegativeFloorStock",
+      label: labels.allow_negative_floor,
+      description: labels.allow_negative_floor_description,
+    },
+    { key: "allowNegativeRackStock", label: labels.default_move, description: labels.default_move_description },
+  ];
+
+  return (
+    <div className="space-y-8">
+      <SettingsSection title={labels.section_operations}>
+        <OperationsFreezeSetting readOnly={readOnly} initial={initial.operationsFrozen} />
+        <AdjustmentApprovalSetting readOnly={readOnly} initial={initial.adjustmentApprovalRequired} />
+      </SettingsSection>
+
+      <SettingsSection title={labels.section_dates}>
+        <OfficeHourSetting readOnly={readOnly} initialMinutes={initial.officeDayStartMinutes} />
+        <OpnameCycleSetting readOnly={readOnly} initial={initial.opnameCycle} />
+        <LedgerStartSetting
+          readOnly={readOnly}
+          initialIso={initial.ledgerStartAt}
+          initialIsDefault={initial.ledgerStartIsDefault}
         />
-      ) : activeTab === "locations" ? (
-        <div className="space-y-4">
-          {!canEdit && (
-            <p className="text-xs text-zinc-500 border border-zinc-800 rounded-md px-3 py-2">
-              {labels.access_information}
-            </p>
-          )}
-          <DefaultLocationsSetting readOnly={!canEdit} warehouses={warehouses} />
-          <MarkingSetting readOnly={!canEdit} initialEnabled={initial.markingEnabled} />
+      </SettingsSection>
+
+      <SettingsSection title={labels.section_stock_rules}>
+        <div className="border border-zinc-800 rounded-lg bg-zinc-900/30">
+          {stockRules.map((rule) => (
+            <ToggleRow
+              key={rule.key}
+              label={rule.label}
+              description={rule.description}
+              on={rules[rule.key]}
+              disabled={readOnly || savingRule !== null}
+              onToggle={() => toggleRule(rule.key)}
+            />
+          ))}
         </div>
-      ) : (
-        <div className="space-y-4">
-          {!canEdit && (
-            <p className="text-xs text-zinc-500 border border-zinc-800 rounded-md px-3 py-2">
-              {labels.access_information}
-            </p>
-          )}
-          <OperationsFreezeSetting readOnly={!canEdit} initial={initial.operationsFrozen} />
+        {ruleError && <p className="text-xs text-red-400">{ruleError}</p>}
+      </SettingsSection>
+    </div>
+  );
+}
 
-          <AdjustmentApprovalSetting readOnly={!canEdit} initial={initial.adjustmentApprovalRequired} />
-
-          <OfficeHourSetting readOnly={!canEdit} initialMinutes={initial.officeDayStartMinutes} />
-
-          <OpnameCycleSetting readOnly={!canEdit} initial={initial.opnameCycle} />
-
-          <LedgerStartSetting
-            readOnly={!canEdit}
-            initialIso={initial.ledgerStartAt}
-            initialIsDefault={initial.ledgerStartIsDefault}
-          />
-
-          <div className="border border-zinc-800 rounded-lg p-5 bg-zinc-900/30">
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="text-sm font-medium">{labels.allow_default}</div>
-                <p className="text-xs text-zinc-500 mt-1 max-w-sm">
-                  {labels.allow_default_description}
-                </p>
-              </div>
-              <button
-                onClick={() => {
-                  const next = !allowDefaultCode;
-                  setAllowDefaultCode(next);
-                  updateSetting("allowDefaultCodeTransactions", next);
-                }}
-                disabled={saving || !canEdit}
-                className={`relative w-12 h-7 disabled:cursor-not-allowed rounded-full transition-colors shrink-0 ml-4 ${
-                  allowDefaultCode ? "bg-amber-500" : "bg-zinc-700"
-                }`}
-              >
-                <span
-                  className={`absolute top-1 left-1 w-5 h-5 rounded-full bg-white transition-transform ${
-                    allowDefaultCode ? "translate-x-5" : ""
-                  }`}
-                />
-              </button>
-            </div>
-          </div>
-
-          <div className="border border-zinc-800 rounded-lg p-5 bg-zinc-900/30">
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="text-sm font-medium">{labels.automatic_inbound}</div>
-                <p className="text-xs text-zinc-500 mt-1 max-w-sm">
-                  {labels.automatic_inbound_description}
-                </p>
-              </div>
-              <button
-                onClick={() => {
-                  const next = !automaticInbound;
-                  setAutomaticInbound(next);
-                  updateSetting("automaticInbound", next);
-                }}
-                disabled={saving || !canEdit}
-                className={`relative w-12 h-7 disabled:cursor-not-allowed rounded-full transition-colors shrink-0 ml-4 ${
-                  automaticInbound ? "bg-amber-500" : "bg-zinc-700"
-                }`}
-              >
-                <span
-                  className={`absolute top-1 left-1 w-5 h-5 rounded-full bg-white transition-transform ${
-                    automaticInbound ? "translate-x-5" : ""
-                  }`}
-                />
-              </button>
-            </div>
-          </div>
-{/* 
-          <div className="border border-zinc-800 rounded-lg p-5 bg-zinc-900/30">
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="text-sm font-medium">{labels.automatic_inbound}</div>
-                <p className="text-xs text-zinc-500 mt-1 max-w-sm">
-                  Same as above, but for pallets already sitting on a rack that
-                  were never scanned in. Applies when moving Rack → Floor or
-                  Rack → Rack. Turn off once existing rack stock is migrated.
-                </p>
-              </div>
-              <button
-                onClick={() => {
-                  const next = !automaticInboundFromRack;
-                  setAutomaticInboundFromRack(next);
-                  updateSetting("automaticInboundFromRack", next);
-                }}
-                disabled={saving || !canEdit}
-                className={`relative w-12 h-7 disabled:cursor-not-allowed rounded-full transition-colors shrink-0 ml-4 ${
-                  automaticInboundFromRack ? "bg-amber-500" : "bg-zinc-700"
-                }`}
-              >
-                <span
-                  className={`absolute top-1 left-1 w-5 h-5 rounded-full bg-white transition-transform ${
-                    automaticInboundFromRack ? "translate-x-5" : ""
-                  }`}
-                />
-              </button>
-            </div>
-          </div> */}
-
-          {/* <div className="border border-zinc-800 rounded-lg p-5 bg-zinc-900/30">
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="text-sm font-medium">Allow untracked outbound</div>
-                <p className="text-xs text-zinc-500 mt-1 max-w-sm">
-                  Lets staff log an outbound scan for a location with zero
-                  tracked stock, without affecting any stock numbers — for
-                  recording activity on cells that were never stock-counted.
-                </p>
-              </div>
-              <button
-                onClick={() => {
-                  const next = !allowUntrackedOutbound;
-                  setAllowUntrackedOutbound(next);
-                  updateSetting("allowUntrackedOutbound", next);
-                }}
-                disabled={saving || !canEdit}
-                className={`relative w-12 h-7 disabled:cursor-not-allowed rounded-full transition-colors shrink-0 ml-4 ${
-                  allowUntrackedOutbound ? "bg-amber-500" : "bg-zinc-700"
-                }`}
-              >
-                <span
-                  className={`absolute top-1 left-1 w-5 h-5 rounded-full bg-white transition-transform ${
-                    allowUntrackedOutbound ? "translate-x-5" : ""
-                  }`}
-                />
-              </button>
-            </div>
-          </div> */}
-
-          <div className="border border-zinc-800 rounded-lg p-5 bg-zinc-900/30">
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="text-sm font-medium">{labels.default_picking}</div>
-                <p className="text-xs text-zinc-500 mt-1 max-w-sm">
-                  {labels.default_picking_description}
-                </p>
-              </div>
-              <button
-                onClick={() => {
-                  const next = !allowDefaultPicking;
-                  setAllowDefaultPicking(next);
-                  updateSetting("allowDefaultPicking", next);
-                }}
-                disabled={saving || !canEdit}
-                className={`relative w-12 h-7 disabled:cursor-not-allowed rounded-full transition-colors shrink-0 ml-4 ${
-                  allowDefaultPicking ? "bg-amber-500" : "bg-zinc-700"
-                }`}
-              >
-                <span
-                  className={`absolute top-1 left-1 w-5 h-5 rounded-full bg-white transition-transform ${
-                    allowDefaultPicking ? "translate-x-5" : ""
-                  }`}
-                />
-              </button>
-            </div>
-          </div>
-
-          <div className="border border-zinc-800 rounded-lg p-5 bg-zinc-900/30">
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="text-sm font-medium">{labels.allow_negative_floor}</div>
-                <p className="text-xs text-zinc-500 mt-1 max-w-sm">
-                  {labels.allow_negative_floor_description}
-                </p>
-              </div>
-              <button
-                onClick={() => {
-                  const next = !allowNegativeFloorStock;
-                  setAllowNegativeFloorStock(next);
-                  updateSetting("allowNegativeFloorStock", next);
-                }}
-                disabled={saving || !canEdit}
-                className={`relative w-12 h-7 disabled:cursor-not-allowed rounded-full transition-colors shrink-0 ml-4 ${
-                  allowNegativeFloorStock ? "bg-amber-500" : "bg-zinc-700"
-                }`}
-              >
-                <span
-                  className={`absolute top-1 left-1 w-5 h-5 rounded-full bg-white transition-transform ${
-                    allowNegativeFloorStock ? "translate-x-5" : ""
-                  }`}
-                />
-              </button>
-            </div>
-          </div>
-
-          <div className="border border-zinc-800 rounded-lg p-5 bg-zinc-900/30">
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="text-sm font-medium">{labels.default_move}</div>
-                <p className="text-xs text-zinc-500 mt-1 max-w-sm">
-                  {labels.default_move_description}
-                </p>
-              </div>
-              <button
-                onClick={() => {
-                  const next = !allowNegativeRackStock;
-                  setAllowNegativeRackStock(next);
-                  updateSetting("allowNegativeRackStock", next);
-                }}
-                disabled={saving || !canEdit}
-                className={`relative w-12 h-7 disabled:cursor-not-allowed rounded-full transition-colors shrink-0 ml-4 ${
-                  allowNegativeRackStock ? "bg-amber-500" : "bg-zinc-700"
-                }`}
-              >
-                <span
-                  className={`absolute top-1 left-1 w-5 h-5 rounded-full bg-white transition-transform ${
-                    allowNegativeRackStock ? "translate-x-5" : ""
-                  }`}
-                />
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+// One on / off setting as a row of a list (rows are separated by a line).
+function ToggleRow({
+  label,
+  description,
+  on,
+  disabled,
+  onToggle,
+}: {
+  label: string;
+  description: string;
+  on: boolean;
+  disabled: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-4 px-5 py-4 border-t border-zinc-800 first:border-t-0">
+      <div>
+        <div className="text-sm font-medium text-zinc-100">{label}</div>
+        <p className="text-xs text-zinc-400 mt-1 max-w-md">{description}</p>
+      </div>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={on}
+        aria-label={label}
+        onClick={onToggle}
+        disabled={disabled}
+        className={`relative w-12 h-7 disabled:cursor-not-allowed rounded-full transition-colors shrink-0 ${
+          on ? "bg-amber-500" : "bg-zinc-700"
+        }`}
+      >
+        <span
+          className={`absolute top-1 left-1 w-5 h-5 rounded-full bg-white transition-transform ${
+            on ? "translate-x-5" : ""
+          }`}
+        />
+      </button>
     </div>
   );
 }
@@ -405,7 +383,7 @@ function LedgerStartSetting({
   const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
 
   const dirty = value !== isoToWibInput(savedIso);
-const labels = usePageLabels("settings_page")
+  const labels = usePageLabels("settings_page");
   async function save(ledgerStartAt: string | null) {
     setSaving(true);
     setMessage(null);
@@ -441,7 +419,7 @@ const labels = usePageLabels("settings_page")
   return (
     <div className="border border-zinc-800 rounded-lg p-5 bg-zinc-900/30">
       <div className="text-sm font-medium">{labels.ledger_start}</div>
-      <p className="text-xs text-zinc-500 mt-1 max-w-sm">
+      <p className="text-xs text-zinc-400 mt-1 max-w-md">
         Total Stock ledgers (per SKU and per location) begin at this moment,
         with an opening balance computed back from live stock. Events before
         it are not shown. Time is WIB (UTC+7).
@@ -460,20 +438,16 @@ const labels = usePageLabels("settings_page")
           className="px-3 py-1.5 rounded-md bg-zinc-800 border border-zinc-700 text-sm text-zinc-100 focus:outline-none focus:border-amber-500 [color-scheme:dark] disabled:opacity-60"
         />
         {!readOnly && (
-        <button
-          onClick={handleSave}
-          disabled={saving || !dirty || !value}
-          className="px-3 py-1.5 rounded-md bg-amber-500 text-zinc-950 text-sm font-medium disabled:opacity-40"
-        >
-          {saving ? "Saving…" : labels.save}
-        </button>
+          <button
+            onClick={handleSave}
+            disabled={saving || !dirty || !value}
+            className="px-3 py-1.5 rounded-md bg-amber-500 text-zinc-950 text-sm font-medium disabled:opacity-40"
+          >
+            {saving ? "Saving…" : labels.save}
+          </button>
         )}
         {!readOnly && !isDefault && (
-          <button
-            onClick={() => save(null)}
-            disabled={saving}
-            className="px-3 py-1.5 rounded-md border border-zinc-700 text-sm text-zinc-400 hover:text-zinc-100 disabled:opacity-40"
-          >
+          <button onClick={() => save(null)} disabled={saving} className="btn-secondary px-3 py-1.5 rounded-md text-sm">
             {labels.reset}
           </button>
         )}
@@ -529,7 +503,7 @@ function OfficeHourSetting({ initialMinutes, readOnly }: { initialMinutes: numbe
   return (
     <div className="border border-zinc-800 rounded-lg p-5 bg-zinc-900/30">
       <div className="text-sm font-medium">{labels.office_hour}</div>
-      <p className="text-xs text-zinc-500 mt-1 max-w-sm">{labels.office_hour_description}</p>
+      <p className="text-xs text-zinc-400 mt-1 max-w-md">{labels.office_hour_description}</p>
 
       <div className="flex flex-wrap items-center gap-2 mt-4">
         <select
@@ -548,7 +522,7 @@ function OfficeHourSetting({ initialMinutes, readOnly }: { initialMinutes: numbe
             </option>
           ))}
         </select>
-        <span className="text-zinc-500">:</span>
+        <span className="text-zinc-400">:</span>
         <select
           value={minute}
           onChange={(e) => {
@@ -565,7 +539,7 @@ function OfficeHourSetting({ initialMinutes, readOnly }: { initialMinutes: numbe
             </option>
           ))}
         </select>
-        <span className="text-xs text-zinc-500">
+        <span className="text-xs text-zinc-400">
           → {formatOfficeHour(value)} {labels.office_hour_next_day}
         </span>
         {!readOnly && (
@@ -584,20 +558,5 @@ function OfficeHourSetting({ initialMinutes, readOnly }: { initialMinutes: numbe
         )}
       </div>
     </div>
-  );
-}
-
-function TabButton({ label, active, onClick }: { label: string; active: boolean; onClick: () => void }) {
-  return (
-    <button
-      onClick={onClick}
-      className={`px-3 py-2 text-sm whitespace-nowrap border-b-2 -mb-px transition-colors ${
-        active
-          ? "border-amber-500 text-amber-300 bg-amber-500/15 rounded-t-md font-medium"
-          : "border-transparent text-zinc-500 hover:text-zinc-300"
-      }`}
-    >
-      {label}
-    </button>
   );
 }

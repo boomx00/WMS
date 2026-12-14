@@ -63,7 +63,7 @@ export default function OpnameCycleSetting({ initial, readOnly }: { initial: Sto
   return (
     <div className="border border-zinc-800 rounded-lg p-5 bg-zinc-900/30">
       <div className="text-sm font-medium">{labels.opname_cycle}</div>
-      <p className="text-xs text-zinc-500 mt-1 max-w-sm">{labels.opname_cycle_description}</p>
+      <p className="text-xs text-zinc-400 mt-1 max-w-sm">{labels.opname_cycle_description}</p>
 
       <div className="flex flex-wrap items-center gap-2 mt-4">
         <select
@@ -76,7 +76,7 @@ export default function OpnameCycleSetting({ initial, readOnly }: { initial: Sto
           <option value="WEEKLY">{labels.opname_cycle_weekly}</option>
           <option value="MONTHLY">{labels.opname_cycle_monthly}</option>
         </select>
-        <label className="text-xs text-zinc-500" htmlFor="opname-cycle-start">
+        <label className="text-xs text-zinc-400" htmlFor="opname-cycle-start">
           {labels.opname_cycle_starts_on}
         </label>
         <select
@@ -117,11 +117,11 @@ export default function OpnameCycleSetting({ initial, readOnly }: { initial: Sto
         )}
       </div>
 
-      <p className="text-xs text-zinc-500 mt-3">
+      <p className="text-xs text-zinc-400 mt-3">
         {labels.opname_cycle_current.replace("{from}", range.from).replace("{to}", range.to)}
       </p>
       {type === "MONTHLY" && startDay > 28 && (
-        <p className="text-xs text-zinc-500 mt-1">{labels.opname_cycle_short_month}</p>
+        <p className="text-xs text-zinc-400 mt-1">{labels.opname_cycle_short_month}</p>
       )}
     </div>
   );

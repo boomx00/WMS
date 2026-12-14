@@ -5,15 +5,7 @@ import { useRouter } from "next/navigation";
 import { usePageLabels } from "@/lib/hooks/usePageLabels";
 import { FeedbackBox } from "./FeedbackBox";
 import { AdjustmentHistory } from "./AdjustmentHistory";
-
-// Shown until these keys are added to the "scan" section of lib/pageLabels.ts.
-const FALLBACK_LABELS = {
-  sent_for_approval: "Sent for approval as",
-  stock_changes_after_approval: "Stock changes once it's approved (System Control → Approvals).",
-  reason_required: "Reason",
-  reason_missing: "Fill in the reason first",
-};
-
+import { ADJUST_FORM_LABELS as FALLBACK_LABELS } from "@/lib/labels/scanLabels";
 export function AdjustForm() {
   const router = useRouter();
   const [locationCode, setLocationCode] = useState("");

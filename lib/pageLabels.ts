@@ -4,6 +4,8 @@
 // and using usePageLabels(page).key wherever that string is rendered.
     import { STOCK_OPNAME_SUMMARY_LABELS } from "./stockOpnameSummaryLabels";
 import { DASHBOARD_LABELS } from "./dashboardLabels";
+import { SCAN_EXTRA_LABELS } from "./labels/scanLabels";
+import { SETTINGS_EXTRA_LABELS } from "./labels/settingsLabels";
 
 export const DEFAULT_LABELS = {
     stock_opname: {
@@ -71,6 +73,9 @@ export const DEFAULT_LABELS = {
     closing_balance: "Closing Balance"
   },
   scan: {
+    // Approvals, Adjust Packs etc. (lib/labels/scanLabels.ts). First, so a
+    // key written out below wins.
+    ...SCAN_EXTRA_LABELS,
     page_header: "System Control",
     header_description: "Perform adjustments/inbound from webapp",
     th_inbound: "Inbound",
@@ -308,6 +313,9 @@ pallet: "pallet (s)",
 carton: "Carton (s)"
   },
   settings_page:{
+    // Tabs, appearance, approval, PDA rules etc. (lib/labels/settingsLabels.ts).
+    // First, so a key written out below wins.
+    ...SETTINGS_EXTRA_LABELS,
     page_header: "Settings",
     header_description: "Core system configuration",
     general:"General",
@@ -479,6 +487,8 @@ export const PAGE_OPTIONS: { key: PageKey; label: string }[] = [
     
                   { key: "movement_history_page", label: "Movement History"},
     { key: "locations_master", label: "Locations" },
+    { key: "product_master", label: "Items" },
+    { key: "settings_page", label: "Settings" },
 
 
 ];

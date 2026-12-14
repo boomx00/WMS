@@ -3,26 +3,13 @@
 import { useEffect, useState } from "react";
 import { usePageLabels } from "@/lib/hooks/usePageLabels";
 import type { StockAdjustmentRow } from "@/app/api/stock-adjustments/route";
+import { ADJUSTMENT_HISTORY_LABELS as FALLBACK_LABELS } from "@/lib/labels/scanLabels";
 
 // The history list under System Control's Adjust Location / Adjust Packs /
 // Adjust Pallet Qty tabs (app/api/stock-adjustments). Bump refreshKey after
 // a successful submit to reload it.
 
 export type AdjustmentKind = "LOCATION" | "PACKS" | "PALLET_QTY";
-
-// Shown until these keys are added to the "scan" section of lib/pageLabels.ts.
-const FALLBACK_LABELS = {
-  adjustment_history: "Adjustment History",
-  th_pallet: "Pallet",
-  th_work_order: "MO",
-  th_reason: "Reason",
-  search_adjustments: "Search location, SKU, product, pallet, MO, reason…",
-  no_adjustments: "No adjustments yet.",
-  load_more: "Load more",
-  unmarked_only_hint: "Staging location — previous / new are the unmarked (ecer) quantity",
-  th_approved_by: "Approved by",
-};
-
 const PAGE = 100;
 
 function fmtTime(iso: string) {

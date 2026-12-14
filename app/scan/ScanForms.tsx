@@ -13,6 +13,7 @@ import { CorrectQtyForm } from "./_forms/CorrectQtyForm";
 import { AdjustBulkForm } from "./_forms/AdjustBulkForm";
 import { AdjustPacksForm } from "./_forms/AdjustPacksForm";
 import { AdjustmentApprovals } from "./_forms/AdjustmentApprovals";
+import { SCAN_TABS_LABELS as FALLBACK_LABELS } from "@/lib/labels/scanLabels";
 
 type Tab =
   | "INBOUND"
@@ -25,10 +26,6 @@ type Tab =
   | "ADJUST_PALLET_QTY"
   | "CHECK_SO"
   | "APPROVALS";
-
-// Shown until these keys are added to the "scan" section of lib/pageLabels.ts.
-const FALLBACK_LABELS = { th_adjust_packs: "Adjust Packs", th_approvals: "Approvals" };
-
 export default function ScanForms() {
   const labels = usePageLabels("scan", FALLBACK_LABELS)
   const can = useCan();

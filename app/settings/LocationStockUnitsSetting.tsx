@@ -4,22 +4,12 @@ import { useState } from "react";
 import { usePageLabels } from "@/lib/hooks/usePageLabels";
 import { useLanguage } from "@/lib/LanguageContext";
 import { unitName, type UnitInfo } from "@/lib/uom";
+import { LOCATION_STOCK_UNITS_SETTINGS_LABELS } from "@/lib/labels/settingsLabels";
+export { LOCATION_STOCK_UNITS_SETTINGS_LABELS };
 
 // English text for this setting until its keys are added to
 // lib/pageLabels.ts (settings_page); then they're editable on Settings →
 // Translations like the rest.
-export const LOCATION_STOCK_UNITS_SETTINGS_LABELS: Record<string, string> = {
-  location_stock_units: "Location Stock totals",
-  location_stock_units_description:
-    "Which units of measure the Location Stock cards (Total, Floor, Rack) add up in. Each product counts in every ticked unit it has — e.g. Pack counts cartons × packs per carton plus loose packs; Pallet uses each product's cartons per pallet. Units come from Items → Units.",
-  location_stock_units_automatic: "Automatic — each product's primary unit",
-  location_stock_units_automatic_hint: "Nothing ticked: Carton products total in Carton, Kilogram products in Kilogram, and so on.",
-  location_stock_units_saved: "Saved.",
-  location_stock_units_save_failed: "Failed to save",
-  location_stock_units_none: "No units yet — add them on Items → Units.",
-  save: "Save",
-};
-
 type Unit = Pick<UnitInfo, "id" | "code" | "name" | "nameId" | "nameZh">;
 
 // Settings: which units the Location Stock cards total in, in the order
@@ -70,10 +60,10 @@ export default function LocationStockUnitsSetting({
   return (
     <div className="border border-zinc-800 rounded-lg p-5 bg-zinc-900/30">
       <div className="text-sm font-medium">{labels.location_stock_units}</div>
-      <p className="text-xs text-zinc-500 mt-1 max-w-md">{labels.location_stock_units_description}</p>
+      <p className="text-xs text-zinc-400 mt-1 max-w-md">{labels.location_stock_units_description}</p>
 
       {units.length === 0 ? (
-        <p className="text-xs text-zinc-500 mt-4">{labels.location_stock_units_none}</p>
+        <p className="text-xs text-zinc-400 mt-4">{labels.location_stock_units_none}</p>
       ) : (
         <div className="flex flex-wrap gap-2 mt-4">
           {units.map((u) => {
@@ -93,7 +83,7 @@ export default function LocationStockUnitsSetting({
                   onChange={() => toggle(u.id)}
                   className="accent-amber-500"
                 />
-                {unitName(u, language)} <span className="font-mono text-[11px] text-zinc-500">{u.code}</span>
+                {unitName(u, language)} <span className="font-mono text-[11px] text-zinc-400">{u.code}</span>
                 {on && selected.length > 1 && <span className="text-[10px] text-amber-500">#{order}</span>}
               </label>
             );
@@ -101,7 +91,7 @@ export default function LocationStockUnitsSetting({
         </div>
       )}
 
-      <p className="text-xs text-zinc-500 mt-3">
+      <p className="text-xs text-zinc-400 mt-3">
         {selected.length === 0 ? (
           <>
             <span className="text-zinc-300">{labels.location_stock_units_automatic}.</span>{" "}

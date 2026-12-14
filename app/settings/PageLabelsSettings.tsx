@@ -52,13 +52,13 @@ export default function PageLabelsSettings({ readOnly = false }: { readOnly?: bo
 
   return (
     <div className="border border-zinc-800 rounded-lg p-5 bg-zinc-900/30">
-      <h2 className="text-sm font-medium mb-1">{labels.translations}</h2>
-      <p className="text-xs text-zinc-500 mb-4">
+      {/* The tab header (SettingsForm) shows the title. */}
+      <p className="text-xs text-zinc-400 mb-4">
         {labels.translations_description}
       </p>
 
       <div className="mb-4">
-        <label className="block text-xs text-zinc-500 mb-1">{labels.page}</label>
+        <label className="block text-xs text-zinc-400 mb-1">{labels.page}</label>
         <select
           value={page}
           onChange={(e) => setPage(e.target.value as PageKey)}
@@ -75,12 +75,12 @@ export default function PageLabelsSettings({ readOnly = false }: { readOnly?: bo
       {error && <p className="text-xs text-red-400 mb-3">{error}</p>}
 
       {loading ? (
-        <p className="text-xs text-zinc-600">Loading...</p>
+        <p className="text-xs text-zinc-500">Loading...</p>
       ) : (
         <div className="border border-zinc-800 rounded-lg overflow-hidden">
           <table className="w-full text-sm">
             <thead>
-              <tr className="bg-zinc-900 text-zinc-500 text-left">
+              <tr className="bg-zinc-900 text-zinc-400 text-left">
                 <th className="px-3 py-2 font-medium">{labels.default_lang}</th>
                 <th className="px-3 py-2 font-medium">{labels.Indonesian}</th>
                 <th className="px-3 py-2 font-medium">{labels.Chinese}</th>
@@ -167,13 +167,13 @@ function TranslationModal({
         onClick={(e) => e.stopPropagation()}
       >
         <h3 className="text-sm font-medium mb-1">{labels.edit_translation}</h3>
-        <p className="text-xs text-zinc-500 mb-4">
+        <p className="text-xs text-zinc-400 mb-4">
           {labels.default_lang}: <span className="text-zinc-300">{english}</span>
         </p>
 
         <div className="space-y-3 mb-4">
           <div>
-            <label className="block text-xs text-zinc-500 mb-1">{labels.Indonesian}</label>
+            <label className="block text-xs text-zinc-400 mb-1">{labels.Indonesian}</label>
             <input
               type="text"
               value={idText}
@@ -184,7 +184,7 @@ function TranslationModal({
             />
           </div>
           <div>
-            <label className="block text-xs text-zinc-500 mb-1">{labels.Chinese}</label>
+            <label className="block text-xs text-zinc-400 mb-1">{labels.Chinese}</label>
             <input
               type="text"
               value={zhText}

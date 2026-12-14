@@ -35,7 +35,7 @@ export default function DefaultLocationsSetting({
   return (
     <div className="border border-zinc-800 rounded-lg p-5 bg-zinc-900/30">
       <div className="text-sm font-medium">{labels.default_locations}</div>
-      <p className="text-xs text-zinc-500 mt-1 max-w-sm">{labels.default_locations_description}</p>
+      <p className="text-xs text-zinc-400 mt-1 max-w-sm">{labels.default_locations_description}</p>
 
       <div className="mt-4 space-y-5">
         {warehouses.map((warehouse) => (
@@ -86,7 +86,7 @@ function WarehouseDefaultsRows({ warehouse, readOnly }: { warehouse: WarehouseDe
     <div>
       <div className="text-xs font-medium text-zinc-300 mb-2">
         {warehouse.name}
-        {!warehouse.isActive && <span className="ml-1.5 text-zinc-500 font-normal">{labels.warehouse_inactive_suffix}</span>}
+        {!warehouse.isActive && <span className="ml-1.5 text-zinc-400 font-normal">{labels.warehouse_inactive_suffix}</span>}
       </div>
       <div className="space-y-3 pl-3 border-l border-zinc-800">
         {rows.map(({ key, label, list }) => {
@@ -158,7 +158,7 @@ export function MarkingSetting({ initialEnabled, readOnly }: { initialEnabled: b
       <div className="flex items-center justify-between">
         <div>
           <div className="text-sm font-medium">{labels.marking}</div>
-          <p className="text-xs text-zinc-500 mt-1 max-w-sm">
+          <p className="text-xs text-zinc-400 mt-1 max-w-sm">
             {enabled ? labels.marking_on_description : labels.marking_off_description}
           </p>
         </div>

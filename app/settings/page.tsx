@@ -58,14 +58,13 @@ async function getWarehouseDefaults(): Promise<WarehouseDefaults[]> {
   }));
 }
 
-export default async function SettingsPage() {
-  const [current, warehouses] = await Promise.all([getSettings(), getWarehouseDefaults()]);
+// ?tab=appearance opens that tab (if the role may view it).
+export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+  const [current, warehouses, { tab }] = await Promise.all([getSettings(), getWarehouseDefaults(), searchParams]);
 
   return (
-    <div className="p-8 max-w-2xl">
-      
-
-      <SettingsForm initial={current} warehouses={warehouses} />
+    <div className="p-8">
+      <SettingsForm initial={current} warehouses={warehouses} initialTab={tab ?? null} />
     </div>
   );
 }

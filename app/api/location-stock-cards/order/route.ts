@@ -4,6 +4,7 @@ import { locationStockCards } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { getSession } from "@/lib/auth";
 import { denyUnlessAllowed } from "@/lib/pagePermissions";
+import { settingsEditKey } from "@/lib/settingsTabs";
 import { getLocationStockCards } from "@/lib/locationStockCards";
 
 // PUT /api/location-stock-cards/order
@@ -13,7 +14,7 @@ export async function PUT(req: NextRequest) {
   if (!session) {
     return NextResponse.json({ error: "Not logged in" }, { status: 401 });
   }
-  const denied = await denyUnlessAllowed(session, "settings.edit", { webOnly: false });
+  const denied = await denyUnlessAllowed(session, settingsEditKey("locationStockCards"), { webOnly: false });
   if (denied) return denied;
 
   const body = await req.json().catch(() => ({}));

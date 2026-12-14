@@ -6,6 +6,9 @@
 
 export const DASHBOARD_LABELS = {
   page_header: "Dashboard",
+  greeting: "Hello, {name}",
+  greeting_no_name: "Hello",
+  choose_date: "Choose a date",
   header_description: "Cartons in and out of the warehouse for one office day",
   office_day: "Office day",
   today: "Today",

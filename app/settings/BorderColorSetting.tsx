@@ -3,25 +3,13 @@
 import { useEffect, useRef, useState } from "react";
 import { usePageLabels } from "@/lib/hooks/usePageLabels";
 import { BORDER_PRESETS, DEFAULT_BORDER, borderCssVars, normalizeHex } from "@/lib/accentColor";
+import { BORDER_COLOR_LABELS } from "@/lib/labels/settingsLabels";
+export { BORDER_COLOR_LABELS };
 
 // Settings → Appearance → Border color (lib/accentColor.ts). Every grey border
 // in the app — tables, cards, inputs, row lines — is derived from this one
 // color (globals.css, "Borders"). Type a hex code or pick a preset: the whole
 // app previews it right away; Save keeps it for everyone.
-
-// Shown until these keys are added to the "settings_page" section of lib/pageLabels.ts.
-export const BORDER_COLOR_LABELS = {
-  border_color: "Border color",
-  border_color_description:
-    "The color of every border and line — tables, cards, inputs, row lines. Fainter lines and input boxes are derived from it. Type a hex code or pick one below — it previews immediately; Save keeps it for everyone.",
-  border_color_invalid: "Enter a hex code like #334155",
-  border_color_save: "Save",
-  border_color_reset: "Reset to grey",
-  border_color_saved: "Saved",
-  border_color_failed: "Failed to save",
-  border_color_preview: "Preview",
-};
-
 function applyPreview(hex: string) {
   for (const [k, v] of Object.entries(borderCssVars(hex))) document.documentElement.style.setProperty(k, v);
 }

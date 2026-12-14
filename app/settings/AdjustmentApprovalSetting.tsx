@@ -2,19 +2,12 @@
 
 import { useState } from "react";
 import { usePageLabels } from "@/lib/hooks/usePageLabels";
+import { ADJUSTMENT_APPROVAL_LABELS } from "@/lib/labels/settingsLabels";
+export { ADJUSTMENT_APPROVAL_LABELS };
 
 // Settings → General → Adjustment approval (lib/adjustments.ts). While on,
 // Adjust Location / Adjust Bulk from a role without "Approve adjustments"
 // waits in System Control → Approvals. Who can approve is set on /permissions.
-
-// Shown until these keys are added to the "settings_page" section of lib/pageLabels.ts.
-export const ADJUSTMENT_APPROVAL_LABELS = {
-  adjustment_approval: "Adjustment approval",
-  adjustment_approval_description:
-    "Adjust Location and Adjust Bulk from roles without “Approve adjustments” wait in System Control → Approvals until approved. Manager always approves; tick other roles on Permissions. Approvers' own adjustments apply straight away.",
-  adjustment_approval_failed: "Failed to save",
-};
-
 export default function AdjustmentApprovalSetting({ initial, readOnly }: { initial: boolean; readOnly: boolean }) {
   const labels = usePageLabels("settings_page", ADJUSTMENT_APPROVAL_LABELS);
   const [enabled, setEnabled] = useState(initial);
@@ -46,7 +39,7 @@ export default function AdjustmentApprovalSetting({ initial, readOnly }: { initi
       <div className="flex items-center justify-between">
         <div>
           <div className="text-sm font-medium">{labels.adjustment_approval}</div>
-          <p className="text-xs text-zinc-500 mt-1 max-w-sm">{labels.adjustment_approval_description}</p>
+          <p className="text-xs text-zinc-400 mt-1 max-w-sm">{labels.adjustment_approval_description}</p>
         </div>
         <button
           role="switch"

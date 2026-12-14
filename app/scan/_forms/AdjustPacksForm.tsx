@@ -5,19 +5,11 @@ import { useRouter } from "next/navigation";
 import { usePageLabels } from "@/lib/hooks/usePageLabels";
 import { FeedbackBox } from "./FeedbackBox";
 import { AdjustmentHistory } from "./AdjustmentHistory";
+import { ADJUST_PACKS_FORM_LABELS as FALLBACK_LABELS } from "@/lib/labels/scanLabels";
 
 // System Control → Adjust Packs: set the loose packs of a SKU at a packs
 // location directly (app/api/location-stock/adjust-packs). Carton stock is
 // adjusted on the Adjust Location tab instead.
-
-// Shown until these keys are added to the "scan" section of lib/pageLabels.ts.
-const FALLBACK_LABELS = {
-  adjust_packs_description:
-    "Directly correct the loose packs of a SKU at a packs location — for count differences or entry mistakes. Logged as an ADJUSTMENT event in packs.",
-  packs_location: "Packs location",
-  corrected_packs: "Corrected Packs",
-};
-
 type Lookup = { packLocations: string[]; currentPacks: number | null; packsPerCarton: number | null };
 
 const inputClass =

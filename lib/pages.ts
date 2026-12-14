@@ -9,6 +9,7 @@
 //   locked until it's added below.
 
 import { isSuperRoleName } from "@/lib/roles";
+import { SETTINGS_TABS, settingsEditKey, settingsViewKey, type SettingsActionKey } from "@/lib/settingsTabs";
 
 export type AppPage = {
   path: string;
@@ -38,9 +39,11 @@ export const APP_PAGES: AppPage[] = [
 ];
 
 // Actions within a page. On the web these are enforced in the UI and in the
-// API routes they call. The PDA is not affected by them, except
-// `settings.edit` which applies everywhere (settings used to be admin-only).
+// API routes they call. The PDA is not affected by them, except the
+// settings.<tab>.edit ones (lib/settingsTabs.ts), which apply everywhere
+// (settings used to be admin-only).
 export type ActionKey =
+  | SettingsActionKey
   | "so.create"
   | "so.edit"
   | "so.tambahan"
@@ -52,14 +55,19 @@ export type ActionKey =
   | "scan.adjustPacks"
   | "scan.correctQty"
   | "scan.approveAdjustments"
-  | "locations.edit"
-  | "settings.edit";
+  | "locations.edit";
 
 export type AppAction = {
   key: ActionKey;
   page: string;
+  // Full name, used in "Your role doesn't have permission for: …" messages.
   label: string;
   hint?: string;
+  // On /permissions, actions sharing a `group` are listed under a parent
+  // row with that name (and `groupHint`), each shown by its `short` name.
+  group?: string;
+  groupHint?: string;
+  short?: string;
 };
 
 export const APP_ACTIONS: AppAction[] = [
@@ -100,7 +108,27 @@ export const APP_ACTIONS: AppAction[] = [
     label: "Add and edit locations",
     hint: "Location types and locations",
   },
-  { key: "settings.edit", page: "/settings", label: "Edit settings", hint: "Including ledger start and translations" },
+  // Settings: per tab, an Edit and a View checkbox (listed under the tab).
+  ...SETTINGS_TABS.flatMap((tab): AppAction[] => [
+    {
+      key: settingsEditKey(tab.key),
+      page: "/settings",
+      label: `${tab.label} tab: edit`,
+      hint: "Change it (also lets them view it)",
+      group: `${tab.label} tab`,
+      groupHint: tab.description,
+      short: "Edit",
+    },
+    {
+      key: settingsViewKey(tab.key),
+      page: "/settings",
+      label: `${tab.label} tab: view`,
+      hint: "See it, read-only",
+      group: `${tab.label} tab`,
+      groupHint: tab.description,
+      short: "View",
+    },
+  ]),
 ];
 
 export const GRANTABLE_PAGES = APP_PAGES.filter((p) => !p.superOnly);

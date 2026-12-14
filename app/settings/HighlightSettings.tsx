@@ -3,21 +3,13 @@
 import { useState } from "react";
 import { usePageLabels } from "@/lib/hooks/usePageLabels";
 import { HIGHLIGHT_OPTIONS, type HighlightOption } from "@/lib/highlightOptions";
+import { HIGHLIGHT_LABELS } from "@/lib/labels/settingsLabels";
+export { HIGHLIGHT_LABELS };
 
 // Settings → Appearance → Highlights (lib/highlightOptions.ts). Each switch
 // saves straight away and applies to the whole app at once (it's
 // <html data-hl>, read by globals.css). The preview below uses the same
 // classes as the real tables.
-
-// Shown until these keys are added to the "settings_page" section of lib/pageLabels.ts.
-export const HIGHLIGHT_LABELS = {
-  highlights: "Highlights",
-  highlights_description:
-    "How an opened row and table headers are marked, on every page. Changes save and apply immediately.",
-  highlights_failed: "Failed to save",
-  highlights_preview: "Preview",
-};
-
 function applyHighlights(keys: Iterable<string>) {
   const on = new Set(keys);
   document.documentElement.setAttribute(
@@ -82,13 +74,13 @@ export default function HighlightSettings({
           return (
             <div key={o.key} className="flex items-center justify-between gap-4">
               <div>
-                <div className="text-sm text-zinc-100">{o.label}</div>
-                <div className="text-xs text-zinc-400">{o.hint}</div>
+                <div className="text-sm text-zinc-100">{labels[`hl_${o.key}`] ?? o.label}</div>
+                <div className="text-xs text-zinc-400">{labels[`hl_${o.key}_hint`] ?? o.hint}</div>
               </div>
               <button
                 role="switch"
                 aria-checked={on}
-                aria-label={o.label}
+                aria-label={labels[`hl_${o.key}`] ?? o.label}
                 onClick={() => toggle(o.key)}
                 disabled={saving || readOnly}
                 className={`relative w-12 h-7 disabled:cursor-not-allowed rounded-full transition-colors shrink-0 ${

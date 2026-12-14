@@ -3,27 +3,12 @@
 import { useEffect, useRef, useState } from "react";
 import { usePageLabels } from "@/lib/hooks/usePageLabels";
 import { ACCENT_PRESETS, DEFAULT_ACCENT, accentCssVars, normalizeHex } from "@/lib/accentColor";
+import { ACCENT_COLOR_LABELS } from "@/lib/labels/settingsLabels";
+export { ACCENT_COLOR_LABELS };
 
 // Settings → General → Accent color (lib/accentColor.ts). Type any hex code or
 // click a preset: the whole app previews it right away; Save keeps it for
 // everyone. Leaving without saving goes back to the saved color on reload.
-
-// Shown until these keys are added to the "settings_page" section of lib/pageLabels.ts.
-export const ACCENT_COLOR_LABELS = {
-  accent_color: "Accent color",
-  accent_color_description:
-    "The color of buttons, active tabs, the page you're on in the menu, and rows you've opened. Type a hex code or pick one below — it previews immediately; Save keeps it for everyone.",
-  accent_color_invalid: "Enter a hex code like #3b82f6",
-  accent_color_save: "Save",
-  accent_color_reset: "Reset to amber",
-  accent_color_saved: "Saved",
-  accent_color_failed: "Failed to save",
-  accent_color_preview: "Preview",
-  accent_color_preview_selected: "Selected",
-  accent_color_preview_open: "Open row",
-  accent_color_preview_details: "Its details",
-};
-
 function applyPreview(hex: string) {
   const vars = accentCssVars(hex);
   for (const [k, v] of Object.entries(vars)) document.documentElement.style.setProperty(k, v);
@@ -77,7 +62,7 @@ export default function AccentColorSetting({ initial, readOnly }: { initial: str
     <div className="border border-zinc-800 rounded-lg p-5 bg-zinc-900/30 space-y-4">
       <div>
         <div className="text-sm font-medium">{labels.accent_color}</div>
-        <p className="text-xs text-zinc-500 mt-1 max-w-md">{labels.accent_color_description}</p>
+        <p className="text-xs text-zinc-400 mt-1 max-w-md">{labels.accent_color_description}</p>
       </div>
 
       <div className="flex items-center gap-2 flex-wrap">
@@ -139,7 +124,7 @@ export default function AccentColorSetting({ initial, readOnly }: { initial: str
               <span className="h-5 w-5 rounded shrink-0" style={{ backgroundColor: p.hex }} />
               <span className="min-w-0">
                 <span className="block text-xs text-zinc-300">{p.name}</span>
-                <span className="block text-[11px] font-mono text-zinc-500">{p.hex}</span>
+                <span className="block text-[11px] font-mono text-zinc-400">{p.hex}</span>
               </span>
             </button>
           );
@@ -148,7 +133,7 @@ export default function AccentColorSetting({ initial, readOnly }: { initial: str
 
       {/* What the highlights look like with this color. */}
       <div>
-        <div className="text-[11px] uppercase tracking-wide text-zinc-500 mb-1.5">{labels.accent_color_preview}</div>
+        <div className="text-[11px] uppercase tracking-wide text-zinc-400 mb-1.5">{labels.accent_color_preview}</div>
         <div className="flex items-start gap-4 flex-wrap">
           <div className="w-40 space-y-1">
             <div className="px-3 py-2 rounded-md text-sm text-zinc-400">Dashboard</div>

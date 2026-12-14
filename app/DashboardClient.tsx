@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useLanguage } from "@/lib/LanguageContext";
 import RefreshButton from "@/components/RefreshButton";
 import { usePageLabels } from "@/lib/hooks/usePageLabels";
 import { shiftDate } from "@/lib/officeDay";
@@ -10,6 +11,28 @@ import NetGrowthChart from "@/app/_dashboard/NetGrowthChart";
 
 // While the current office day is shown, the numbers refresh on their own.
 const AUTO_REFRESH_MS = 60_000;
+
+// "2026-12-14" → "Monday, 14 December 2026" in the chosen language.
+// Spelled out from fixed name lists rather than Intl.DateTimeFormat: the
+// server (Node) and each browser ship different date data (e.g. some drop the
+// comma), and any difference breaks hydration. The weekday comes from the
+// date parts in UTC, so no time zone can shift the day.
+const WEEKDAYS: Record<string, string[]> = {
+  en: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+  id: ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"],
+  zh: ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"],
+};
+const MONTHS: Record<string, string[]> = {
+  en: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+  id: ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"],
+};
+function formatLongDate(isoDate: string, language: string): string {
+  const [y, m, d] = isoDate.split("-").map(Number);
+  if (!y || !m || !d) return isoDate;
+  const weekday = (WEEKDAYS[language] ?? WEEKDAYS.en)[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
+  if (language === "zh") return `${y}年${m}月${d}日 ${weekday}`;
+  return `${weekday}, ${d} ${(MONTHS[language] ?? MONTHS.en)[m - 1]} ${y}`;
+}
 
 const fmt = (n: number) => n.toLocaleString("en-US");
 const total = <T,>(rows: T[], pick: (r: T) => number) => rows.reduce((t, r) => t + pick(r), 0);
@@ -82,8 +105,16 @@ function sortRows(rows: MovementRow[], direction: Direction, sort: Sort): Moveme
   });
 }
 
-export default function DashboardClient({ initial }: { initial: DashboardData }) {
+export default function DashboardClient({
+  initial,
+  username,
+}: {
+  initial: DashboardData;
+  username: string | null;
+}) {
   const labels = usePageLabels("dashboard_page");
+  const { language } = useLanguage();
+  const datePicker = useRef<HTMLInputElement>(null);
 
   const [data, setData] = useState<DashboardData>(initial);
   const [date, setDate] = useState(initial.date);
@@ -186,64 +217,101 @@ export default function DashboardClient({ initial }: { initial: DashboardData })
 
   return (
     <div className="p-4 md:p-8">
-      <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
+      {/* Title and greeting, then the office day: ‹ Monday, 14 December 2026 ›
+          (click the date to pick any day), then the exact working time it
+          covers, office hour to office hour, WIB. */}
+      <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold">{labels.page_header}</h1>
-          <p className="text-zinc-500 text-sm mt-1">{labels.header_description}</p>
+          <p className="text-zinc-300 text-sm mt-1">
+            {username ? labels.greeting.replace("{name}", username) : labels.greeting_no_name}
+          </p>
+
+          <div className="mt-4 flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => goTo(shiftDate(date, -1))}
+              title={labels.previous_day}
+              aria-label={labels.previous_day}
+              className="btn-icon w-8 h-8 rounded-md text-lg leading-none"
+            >
+              ‹
+            </button>
+
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  const input = datePicker.current;
+                  if (!input) return;
+                  // showPicker opens the calendar; older browsers just focus.
+                  if (typeof input.showPicker === "function") input.showPicker();
+                  else input.focus();
+                }}
+                title={labels.choose_date}
+                className="px-3 py-1 rounded-md text-lg font-medium text-zinc-100 hover:bg-zinc-800/80 transition-colors"
+              >
+                {formatLongDate(date, language)}
+              </button>
+              {/* The real date input, invisible, under the date so the
+                  calendar opens there. */}
+              <input
+                ref={datePicker}
+                type="date"
+                value={date}
+                max={today}
+                onChange={(e) => goTo(e.target.value)}
+                tabIndex={-1}
+                aria-label={labels.choose_date}
+                className="absolute left-0 bottom-0 w-full h-0 opacity-0 pointer-events-none [color-scheme:dark]"
+              />
+            </div>
+
+            <button
+              type="button"
+              onClick={() => goTo(shiftDate(date, 1))}
+              disabled={date >= today}
+              title={labels.next_day}
+              aria-label={labels.next_day}
+              className="btn-icon w-8 h-8 rounded-md text-lg leading-none disabled:opacity-30 disabled:cursor-not-allowed"
+            >
+              ›
+            </button>
+
+            {date !== today && (
+              <button
+                type="button"
+                onClick={() => {
+                  setDate(today);
+                  load(null);
+                }}
+                className="btn-secondary ml-1 px-3 py-1 rounded-md text-sm"
+              >
+                {labels.today}
+              </button>
+            )}
+          </div>
+
+          {/* Working time the numbers cover. */}
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+            <span className="font-mono text-zinc-200">
+              {data.windowStart} → {data.isCurrent ? `${labels.window_until_now} (${data.generatedAt})` : data.windowEnd}
+            </span>
+            <span className="text-xs text-zinc-400">
+              WIB · {data.officeHour} → {data.officeHour}
+            </span>
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs text-zinc-500 mr-1">{labels.office_day}</span>
-          <button
-            onClick={() => goTo(shiftDate(date, -1))}
-            title={labels.previous_day}
-            aria-label={labels.previous_day}
-            className="px-2.5 py-1.5 rounded-md border border-zinc-800 text-zinc-400 hover:text-zinc-100 hover:bg-zinc-900"
-          >
-            ‹
-          </button>
-          <input
-            type="date"
-            value={date}
-            max={today}
-            onChange={(e) => goTo(e.target.value)}
-            className="px-2 py-1.5 rounded-md bg-zinc-900 border border-zinc-800 text-sm focus:outline-none focus:border-amber-500 [color-scheme:dark]"
-          />
-          <button
-            onClick={() => goTo(shiftDate(date, 1))}
-            disabled={date >= today}
-            title={labels.next_day}
-            aria-label={labels.next_day}
-            className="px-2.5 py-1.5 rounded-md border border-zinc-800 text-zinc-400 hover:text-zinc-100 hover:bg-zinc-900 disabled:opacity-30 disabled:hover:bg-transparent"
-          >
-            ›
-          </button>
-          <button
-            onClick={() => {
-              setDate(today);
-              load(null);
-            }}
-            disabled={date === today}
-            className="px-3 py-1.5 rounded-md border border-zinc-800 text-sm text-zinc-300 hover:bg-zinc-900 disabled:opacity-40 disabled:hover:bg-transparent"
-          >
-            {labels.today}
-          </button>
+        <div className="flex items-center gap-3">
+          {data.isCurrent && (
+            <span className="text-xs text-zinc-400">
+              {labels.updated_at.replace("{time}", data.generatedAt.slice(11))}
+            </span>
+          )}
           <RefreshButton onClick={() => load(date === today ? null : date)} loading={loading} />
         </div>
       </header>
-
-      {/* The exact window the numbers cover, in WIB. */}
-      <div className="mb-5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-        <span className="font-mono text-zinc-300">
-          {data.windowStart} → {data.isCurrent ? `${labels.window_until_now} (${data.generatedAt})` : data.windowEnd}
-        </span>
-        <span className="text-xs text-zinc-600">
-          WIB · {data.officeHour} → {data.officeHour}
-        </span>
-        {data.isCurrent && (
-          <span className="text-xs text-zinc-600">{labels.updated_at.replace("{time}", data.generatedAt.slice(11))}</span>
-        )}
-      </div>
 
       {error && <p className="text-sm text-red-400 mb-4">{error}</p>}
 

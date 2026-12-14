@@ -4,7 +4,16 @@ import { Fragment, useState } from "react";
 
 type Role = { id: number; name: string; isSuper: boolean };
 type Page = { path: string; label: string };
-type Action = { key: string; page: string; label: string; hint: string | null };
+type Action = {
+  key: string;
+  page: string;
+  label: string;
+  hint: string | null;
+  // Grouped actions (Settings tabs) are listed under a parent row.
+  group: string | null;
+  groupHint: string | null;
+  short: string | null;
+};
 type PdaMenu = { key: string; label: string };
 type PdaFeature = { key: string; menu: string; label: string; hint: string | null };
 
@@ -12,6 +21,10 @@ type Tab = "web" | "pda";
 
 // One change = one checkbox: a web page, a web action, or a PDA feature for a role.
 type Change = { roleId: number; pagePath?: string; actionKey?: string; pdaKey?: string; allowed: boolean };
+
+// Header cells: stuck to the top of the scroll area, solid background, line
+// underneath (a shadow, since sticky cells lose their border when scrolled).
+const HEAD_CELL = "px-4 py-3 font-semibold sticky top-0 bg-zinc-800 shadow-[inset_0_-1px_0_var(--line-700)]";
 
 const pageId = (roleId: number, path: string) => `${roleId}:p:${path}`;
 const actionId = (roleId: number, key: string) => `${roleId}:a:${key}`;
@@ -127,7 +140,7 @@ export default function PermissionsClient({
 
   if (editableRoles.length === 0) {
     return (
-      <div className="border border-zinc-800 rounded-lg p-8 text-center text-sm text-zinc-500">
+      <div className="border border-zinc-700 rounded-lg p-8 text-center text-sm text-zinc-300">
         No other roles yet. Create one on the Roles page.
       </div>
     );
@@ -140,13 +153,13 @@ export default function PermissionsClient({
 
   return (
     <div>
-      <div className="flex gap-1 mb-4 border border-zinc-800 rounded-lg p-1 w-fit">
+      <div className="flex gap-1 mb-4 border border-zinc-700 rounded-lg p-1 w-fit">
         {tabs.map((t) => (
           <button
             key={t.key}
             onClick={() => setTab(t.key)}
             className={`px-4 py-1.5 rounded-md text-sm font-medium transition-colors ${
-              tab === t.key ? "bg-amber-500 text-zinc-950" : "text-zinc-400 hover:text-zinc-100"
+              tab === t.key ? "bg-amber-500 text-zinc-950" : "text-zinc-200 hover:text-zinc-100"
             }`}
           >
             {t.label}
@@ -154,12 +167,12 @@ export default function PermissionsClient({
         ))}
       </div>
 
-      <p className="text-zinc-500 text-sm mb-4">
+      <p className="text-zinc-300 text-sm mb-4">
         {tab === "web" ? (
           <>
             Which web pages each role can open, and what it can do on them. Changes apply on the
             user&apos;s next page load. A role with no pages can&apos;t log in to the web app.
-            Actions (↳) apply to the web app only (except Edit settings, which applies everywhere).
+            Actions (↳) apply to the web app only (except the Settings tabs&apos; Edit, which applies everywhere).
           </>
         ) : (
           <>
@@ -177,20 +190,22 @@ export default function PermissionsClient({
         </div>
       )}
 
-      <div className="border border-zinc-800 rounded-lg overflow-x-auto">
+      {/* Its own scroll area (both ways), so the role names (header row) and
+          the page / feature names (first column) stay in view. */}
+      <div className="border border-zinc-700 rounded-lg overflow-auto max-h-[calc(100vh-13rem)]">
         <table className="w-full text-sm">
           <thead>
-            <tr className="bg-zinc-900 text-zinc-500 text-left">
-              <th className="px-4 py-3 font-medium sticky left-0 bg-zinc-900">
+            <tr className="table-head text-left">
+              <th className={`${HEAD_CELL} left-0 z-30`}>
                 {tab === "web" ? "Page / action" : "PDA menu / feature"}
               </th>
               {superRoles.map((r) => (
-                <th key={r.id} className="px-4 py-3 font-medium text-center whitespace-nowrap">
+                <th key={r.id} className={`${HEAD_CELL} z-20 text-center whitespace-nowrap`}>
                   {r.name}
                 </th>
               ))}
               {editableRoles.map((r) => (
-                <th key={r.id} className="px-4 py-3 font-medium text-center whitespace-nowrap">
+                <th key={r.id} className={`${HEAD_CELL} z-20 text-center whitespace-nowrap`}>
                   <button
                     onClick={() => toggleRole(r.id)}
                     title={`Toggle everything on the ${tab === "web" ? "Web app" : "PDA"} tab for this role`}
@@ -209,13 +224,13 @@ export default function PermissionsClient({
                 const pageActions = actions.filter((a) => a.page === page.path);
                 return (
                   <Fragment key={page.path}>
-                    <tr className="border-t border-zinc-800 hover:bg-zinc-900/50">
-                      <td className="px-4 py-3 sticky left-0 bg-zinc-950">
+                    <tr className="border-t border-zinc-700 hover:bg-zinc-900/50">
+                      <td className="px-4 py-3 sticky left-0 z-10 bg-zinc-950">
                         <div>{page.label}</div>
-                        <div className="text-xs text-zinc-600 font-mono">{page.path}</div>
+                        <div className="text-xs text-zinc-400 font-mono">{page.path}</div>
                       </td>
                       {superRoles.map((r) => (
-                        <td key={r.id} className="px-4 py-3 text-center text-xs text-zinc-600">
+                        <td key={r.id} className="px-4 py-3 text-center text-xs text-zinc-400">
                           always
                         </td>
                       ))}
@@ -238,14 +253,26 @@ export default function PermissionsClient({
                       })}
                     </tr>
 
-                    {pageActions.map((action) => (
-                      <tr key={action.key} className="border-t border-zinc-800/50 bg-zinc-900/20">
-                        <td className="pl-10 pr-4 py-2 sticky left-0 bg-zinc-950">
-                          <div className="text-zinc-300 text-xs">↳ {action.label}</div>
-                          {action.hint && <div className="text-[11px] text-zinc-600">{action.hint}</div>}
+                    {pageActions.map((action, i) => (
+                      <Fragment key={action.key}>
+                      {action.group && action.group !== pageActions[i - 1]?.group && (
+                        <tr className="border-t border-zinc-700/50 bg-zinc-900/20">
+                          <td className="pl-10 pr-4 py-2 sticky left-0 z-10 bg-zinc-950">
+                            <div className="text-zinc-100 text-xs font-medium">↳ {action.group}</div>
+                            {action.groupHint && <div className="text-[11px] text-zinc-400">{action.groupHint}</div>}
+                          </td>
+                          {[...superRoles, ...editableRoles].map((r) => (
+                            <td key={r.id} />
+                          ))}
+                        </tr>
+                      )}
+                      <tr className="border-t border-zinc-700/50 bg-zinc-900/20">
+                        <td className={`${action.group ? "pl-16" : "pl-10"} pr-4 py-2 sticky left-0 z-10 bg-zinc-950`}>
+                          <div className="text-zinc-100 text-xs">↳ {action.group ? action.short ?? action.label : action.label}</div>
+                          {action.hint && <div className="text-[11px] text-zinc-400">{action.hint}</div>}
                         </td>
                         {superRoles.map((r) => (
-                          <td key={r.id} className="px-4 py-2 text-center text-xs text-zinc-600">
+                          <td key={r.id} className="px-4 py-2 text-center text-xs text-zinc-400">
                             always
                           </td>
                         ))}
@@ -269,6 +296,7 @@ export default function PermissionsClient({
                           );
                         })}
                       </tr>
+                      </Fragment>
                     ))}
                   </Fragment>
                 );
@@ -280,13 +308,13 @@ export default function PermissionsClient({
                 const menuFeatures = pdaFeatures.filter((f) => f.menu === menu.key);
                 return (
                   <Fragment key={menu.key}>
-                    <tr className="border-t border-zinc-800 bg-zinc-900/40">
-                      <td className="px-4 py-2.5 sticky left-0 bg-zinc-900">
+                    <tr className="border-t border-zinc-700 bg-zinc-900/40">
+                      <td className="px-4 py-2.5 sticky left-0 z-10 bg-zinc-900">
                         <div className="font-medium">{menu.label}</div>
-                        <div className="text-xs text-zinc-600">PDA menu</div>
+                        <div className="text-xs text-zinc-400">PDA menu</div>
                       </td>
                       {superRoles.map((r) => (
-                        <td key={r.id} className="px-4 py-2.5 text-center text-xs text-zinc-600">
+                        <td key={r.id} className="px-4 py-2.5 text-center text-xs text-zinc-400">
                           always
                         </td>
                       ))}
@@ -295,7 +323,7 @@ export default function PermissionsClient({
                         return (
                           <td
                             key={r.id}
-                            className={`px-4 py-2.5 text-center text-xs ${shown ? "text-zinc-400" : "text-zinc-700"}`}
+                            className={`px-4 py-2.5 text-center text-xs ${shown ? "text-zinc-200" : "text-zinc-400"}`}
                           >
                             {shown ? "shown" : "hidden"}
                           </td>
@@ -304,13 +332,13 @@ export default function PermissionsClient({
                     </tr>
 
                     {menuFeatures.map((feature) => (
-                      <tr key={feature.key} className="border-t border-zinc-800/50 hover:bg-zinc-900/50">
-                        <td className="pl-10 pr-4 py-2.5 sticky left-0 bg-zinc-950">
-                          <div className="text-zinc-300">↳ {feature.label}</div>
-                          {feature.hint && <div className="text-[11px] text-zinc-600">{feature.hint}</div>}
+                      <tr key={feature.key} className="border-t border-zinc-700/50 hover:bg-zinc-900/50">
+                        <td className="pl-10 pr-4 py-2.5 sticky left-0 z-10 bg-zinc-950">
+                          <div className="text-zinc-100">↳ {feature.label}</div>
+                          {feature.hint && <div className="text-[11px] text-zinc-400">{feature.hint}</div>}
                         </td>
                         {superRoles.map((r) => (
-                          <td key={r.id} className="px-4 py-2.5 text-center text-xs text-zinc-600">
+                          <td key={r.id} className="px-4 py-2.5 text-center text-xs text-zinc-400">
                             always
                           </td>
                         ))}
@@ -340,7 +368,7 @@ export default function PermissionsClient({
           )}
         </table>
       </div>
-      <p className="text-xs text-zinc-600 mt-3">
+      <p className="text-xs text-zinc-400 mt-3">
         {tab === "web"
           ? "Changes save as you click. Actions (↳) only work when their page is also ticked. Click a role name to toggle everything on this tab for that role."
           : "Changes save as you click. Click a role name to toggle every PDA feature for that role."}

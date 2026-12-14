@@ -4,48 +4,12 @@ import { Fragment, useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { usePageLabels } from "@/lib/hooks/usePageLabels";
 import type { AdjustmentRequestRow, AdjustmentRequestStatus } from "@/lib/adjustments";
+import { ADJUSTMENT_APPROVALS_LABELS as FALLBACK_LABELS } from "@/lib/labels/scanLabels";
 
 // System Control → Approvals: Adjust Location / Adjust Bulk requests waiting
 // for approval (app/api/adjustment-requests, lib/adjustments.ts). Approvers
 // see everyone's and can approve / reject; anyone else sees their own and can
 // cancel a pending one. `onChanged` lets the tab bar refresh its badge.
-
-// Shown until these keys are added to the "scan" section of lib/pageLabels.ts.
-const FALLBACK_LABELS = {
-  approvals_title: "Adjustment Requests",
-  approvals_description:
-    "Adjustments waiting for approval. Approving applies each line's difference (requested − system qty when requested) to the stock as it is now, so picks and ships since then are kept.",
-  status_pending: "Pending",
-  status_approved: "Approved",
-  status_rejected: "Rejected",
-  status_cancelled: "Cancelled",
-  status_all: "All",
-  th_request: "Request",
-  th_type: "Type",
-  th_note: "Reason / description",
-  no_reason: "No reason given",
-  th_requested_by: "Requested by",
-  th_reviewed: "Reviewed",
-  th_at_request: "At request",
-  th_requested: "Requested",
-  th_now: "Now",
-  th_after_approval: "After approval",
-  th_applied: "Applied",
-  kind_location: "Adjust",
-  kind_bulk: "Bulk",
-  review_note: "Note (optional, shown to the requester)",
-  approve: "Approve",
-  reject: "Reject",
-  cancel_request: "Cancel request",
-  confirm_approve: "Approve this request? Stock changes immediately.",
-  confirm_cancel: "Cancel this request?",
-  stock_changed: "Stock changed since the request",
-  would_go_negative: "Would go below 0 — reject and count again",
-  no_requests: "No requests.",
-  load_more: "Load more",
-  ecer: "ecer",
-};
-
 const STATUS_TABS: { key: AdjustmentRequestStatus | "ALL"; label: keyof typeof FALLBACK_LABELS }[] = [
   { key: "PENDING", label: "status_pending" },
   { key: "APPROVED", label: "status_approved" },

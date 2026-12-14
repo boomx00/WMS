@@ -3,16 +3,7 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { usePageLabels } from "@/lib/hooks/usePageLabels";
-
-// Shown until these keys are added to the "scan" section of lib/pageLabels.ts.
-const FALLBACK_LABELS = {
-  sent_for_approval: "Sent for approval as",
-  stock_changes_after_approval: "Stock changes once it's approved (System Control → Approvals).",
-  th_approved_by: "Approved by",
-  description_required: "Description / reason",
-  description_missing: "Fill in the description first",
-};
-
+import { ADJUST_BULK_FORM_LABELS as FALLBACK_LABELS } from "@/lib/labels/scanLabels";
 type BulkResult =
   | { pending: false; adjustmentCode: string; appliedCount: number; skippedCount: number }
   | { pending: true; requestCode: string; lineCount: number; skippedCount: number };

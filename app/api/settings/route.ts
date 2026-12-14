@@ -10,6 +10,7 @@ import { DEFAULT_STOCK_OPNAME_CYCLE, isValidStockOpnameCycle } from "@/lib/stock
 import { cleanBasis, cleanLookupFields, cleanMaxQty, cleanUnitLevels } from "@/lib/pdaRules";
 import { DEFAULT_ACCENT, DEFAULT_BORDER, normalizeHex } from "@/lib/accentColor";
 import { DEFAULT_HIGHLIGHTS, cleanHighlights } from "@/lib/highlightOptions";
+import { SETTINGS_FIELD_TAB, settingsEditKey, type SettingsTab } from "@/lib/settingsTabs";
 
 const BOOLEAN_KEYS = [
   "allowDefaultCodeTransactions",
@@ -76,11 +77,20 @@ export async function PATCH(req: Request) {
     return NextResponse.json({ error: "Not logged in" }, { status: 401 });
   }
 
-  // Enforced for every client, not just web: settings were admin-only before.
-  const denied = await denyUnlessAllowed(session, "settings.edit", { webOnly: false });
-  if (denied) return denied;
-
   const body = await req.json();
+
+  // Each field belongs to a Settings tab (lib/settingsTabs.ts): the request
+  // needs the edit permission of every tab it changes. Enforced for every
+  // client, not just web: settings were admin-only before.
+  const tabs = new Set<SettingsTab>();
+  for (const key of Object.keys(body ?? {})) {
+    const tab = SETTINGS_FIELD_TAB[key];
+    if (tab) tabs.add(tab);
+  }
+  for (const tab of tabs) {
+    const denied = await denyUnlessAllowed(session, settingsEditKey(tab), { webOnly: false });
+    if (denied) return denied;
+  }
 
   const updates: Partial<typeof settings.$inferInsert> = {};
   for (const key of BOOLEAN_KEYS) {

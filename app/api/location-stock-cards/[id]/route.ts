@@ -4,6 +4,7 @@ import { locationStockCards } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { getSession } from "@/lib/auth";
 import { denyUnlessAllowed } from "@/lib/pagePermissions";
+import { settingsEditKey } from "@/lib/settingsTabs";
 import {
   cardNameTaken,
   cleanCardLocationTypes,
@@ -18,7 +19,7 @@ async function authorize() {
   if (!session) {
     return NextResponse.json({ error: "Not logged in" }, { status: 401 });
   }
-  return denyUnlessAllowed(session, "settings.edit", { webOnly: false });
+  return denyUnlessAllowed(session, settingsEditKey("locationStockCards"), { webOnly: false });
 }
 
 async function findCard(params: Promise<{ id: string }>) {

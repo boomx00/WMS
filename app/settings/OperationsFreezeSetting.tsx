@@ -38,7 +38,7 @@ export default function OperationsFreezeSetting({ initial, readOnly }: { initial
       <div className="flex items-center justify-between">
         <div>
           <div className="text-sm font-medium">{labels.operations_freeze}</div>
-          <p className="text-xs text-zinc-500 mt-1 max-w-sm">{labels.operations_freeze_description}</p>
+          <p className="text-xs text-zinc-400 mt-1 max-w-sm">{labels.operations_freeze_description}</p>
         </div>
         <button
           role="switch"
