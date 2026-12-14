@@ -51,6 +51,7 @@ export type ActionKey =
   | "scan.adjustBulk"
   | "scan.adjustPacks"
   | "scan.correctQty"
+  | "scan.approveAdjustments"
   | "locations.edit"
   | "settings.edit";
 
@@ -87,6 +88,12 @@ export const APP_ACTIONS: AppAction[] = [
   { key: "scan.adjustBulk", page: "/scan", label: "Bulk Adjust tab" },
   { key: "scan.adjustPacks", page: "/scan", label: "Adjust Packs tab", hint: "Set loose packs at a packs location" },
   { key: "scan.correctQty", page: "/scan", label: "Correct Qty tab" },
+  {
+    key: "scan.approveAdjustments",
+    page: "/scan",
+    label: "Approve adjustments",
+    hint: "Approve / reject Adjust and Bulk Adjust requests; their own adjustments skip approval",
+  },
   {
     key: "locations.edit",
     page: "/locations",

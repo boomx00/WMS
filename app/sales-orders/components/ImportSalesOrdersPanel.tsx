@@ -90,7 +90,7 @@ export default function ImportSalesOrdersPanel() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="px-4 py-2 rounded-md border border-zinc-800 text-sm text-zinc-300 hover:bg-zinc-900 hover:text-zinc-100 transition-colors"
+        className="btn-secondary px-4 py-2 rounded-md text-sm"
       >
         ⇪ {labels.import_button}
       </button>
@@ -102,10 +102,10 @@ export default function ImportSalesOrdersPanel() {
   const committed = data?.committed ?? false;
 
   const renderTable = (rows: ImportDocResult[], showReason: boolean) => (
-    <div className="border border-zinc-800 rounded-md overflow-hidden">
+    <div className="border border-zinc-700 rounded-md overflow-hidden">
       <table className="w-full text-xs">
         <thead>
-          <tr className="bg-zinc-900 text-zinc-500 text-left">
+          <tr className="bg-zinc-900 text-zinc-300 text-left">
             <th className="px-3 py-2 font-medium w-6"></th>
             <th className="px-3 py-2 font-medium">{labels.import_th_doc}</th>
             <th className="px-3 py-2 font-medium">{labels.import_th_type}</th>
@@ -120,31 +120,31 @@ export default function ImportSalesOrdersPanel() {
             return (
               <Fragment key={r.row}>
                 <tr
-                  className={`border-t border-zinc-800 ${r.lines.length > 0 ? "cursor-pointer hover:bg-zinc-900/50" : ""}`}
+                  className={`border-t border-zinc-700 ${r.lines.length > 0 ? "cursor-pointer hover:bg-zinc-900/50" : ""} ${isOpen ? "row-open" : ""}`}
                   onClick={() => r.lines.length > 0 && toggle(r.row)}
                 >
-                  <td className="px-3 py-1.5 text-zinc-600">
+                  <td className="px-3 py-1.5 text-zinc-400">
                     {r.lines.length > 0 && (
                       <span className={`inline-block transition-transform ${isOpen ? "rotate-90" : ""}`}>▶</span>
                     )}
                   </td>
                   <td className="px-3 py-1.5 font-mono text-amber-500">{r.soNumber || "—"}</td>
-                  <td className="px-3 py-1.5 font-mono text-zinc-400">{r.typeName ?? "—"}</td>
-                  <td className="px-3 py-1.5 text-right font-mono text-zinc-400">{r.lines.length}</td>
-                  <td className="px-3 py-1.5 text-right font-mono text-zinc-300">
+                  <td className="px-3 py-1.5 font-mono text-zinc-200">{r.typeName ?? "—"}</td>
+                  <td className="px-3 py-1.5 text-right font-mono text-zinc-200">{r.lines.length}</td>
+                  <td className="px-3 py-1.5 text-right font-mono text-zinc-100">
                     {r.totalQty.toLocaleString()}
                   </td>
                   {showReason && <td className="px-3 py-1.5 text-red-400">{reasonText(r)}</td>}
                 </tr>
                 {isOpen &&
                   r.lines.map((l, i) => (
-                    <tr key={i} className="bg-zinc-950/40">
+                    <tr key={i} className="row-detail bg-zinc-950/40">
                       <td></td>
-                      <td className="px-3 py-1 font-mono text-zinc-400">{l.sku}</td>
-                      <td colSpan={2} className="px-3 py-1 text-zinc-500">
+                      <td className="px-3 py-1 font-mono text-zinc-200">{l.sku}</td>
+                      <td colSpan={2} className="px-3 py-1 text-zinc-300">
                         {l.name}
                       </td>
-                      <td className="px-3 py-1 text-right font-mono text-zinc-400">
+                      <td className="px-3 py-1 text-right font-mono text-zinc-200">
                         {l.quantity.toLocaleString()}
                       </td>
                       {showReason && <td></td>}
@@ -159,11 +159,11 @@ export default function ImportSalesOrdersPanel() {
   );
 
   return (
-    <div className="border border-zinc-800 rounded-lg p-5 bg-zinc-900/30 space-y-4">
+    <div className="border border-zinc-700 rounded-lg p-5 bg-zinc-900/30 space-y-4">
       <div className="flex items-start justify-between gap-4">
         <div>
           <h2 className="text-sm font-medium text-zinc-200">{labels.import_title}</h2>
-          <p className="text-xs text-zinc-500 mt-1 max-w-2xl">{labels.import_hint}</p>
+          <p className="text-xs text-zinc-300 mt-1 max-w-2xl">{labels.import_hint}</p>
         </div>
         <button
           type="button"
@@ -171,7 +171,7 @@ export default function ImportSalesOrdersPanel() {
             reset();
             setOpen(false);
           }}
-          className="text-xs text-zinc-500 hover:text-zinc-300"
+          className="text-xs text-zinc-300 hover:text-zinc-300"
         >
           {labels.import_close}
         </button>
@@ -185,9 +185,9 @@ export default function ImportSalesOrdersPanel() {
             accept=".xlsx,.xls"
             onChange={(e) => onFileChosen(e.target.files?.[0])}
             disabled={loading !== null}
-            className="text-xs text-zinc-400 file:mr-3 file:px-3 file:py-1.5 file:rounded-md file:border file:border-zinc-700 file:bg-zinc-900 file:text-zinc-200 file:text-xs hover:file:bg-zinc-800"
+            className="text-xs text-zinc-200 file:mr-3 file:px-3 file:py-1.5 file:rounded-md file:border file:border-zinc-700 file:bg-zinc-900 file:text-zinc-200 file:text-xs hover:file:bg-zinc-800"
           />
-          {loading === "preview" && <span className="text-xs text-zinc-500">{labels.import_reading}</span>}
+          {loading === "preview" && <span className="text-xs text-zinc-300">{labels.import_reading}</span>}
         </div>
       )}
 
@@ -197,9 +197,9 @@ export default function ImportSalesOrdersPanel() {
         <div className="space-y-4">
           <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
             <p className="text-xs">
-              <span className="text-zinc-500">{labels.import_order_date}: </span>
+              <span className="text-zinc-300">{labels.import_order_date}: </span>
               <span className="text-zinc-200 font-mono">{formatDate(data.orderDate)}</span>
-              {data.dateText && <span className="text-zinc-600"> ({data.dateText})</span>}
+              {data.dateText && <span className="text-zinc-400"> ({data.dateText})</span>}
             </p>
             <p className={`text-sm font-medium ${committed ? "text-emerald-400" : "text-zinc-200"}`}>
               {(committed ? labels.import_result_summary : labels.import_preview_summary)
@@ -247,7 +247,7 @@ export default function ImportSalesOrdersPanel() {
                   type="button"
                   onClick={reset}
                   disabled={loading !== null}
-                  className="px-4 py-2 text-sm text-zinc-400 hover:text-zinc-200 disabled:opacity-50"
+                  className="px-4 py-2 text-sm text-zinc-200 hover:text-zinc-200 disabled:opacity-50"
                 >
                   {labels.import_cancel}
                 </button>
@@ -256,7 +256,7 @@ export default function ImportSalesOrdersPanel() {
               <button
                 type="button"
                 onClick={reset}
-                className="px-4 py-2 rounded-md border border-zinc-800 text-sm text-zinc-300 hover:bg-zinc-900 transition-colors"
+                className="btn-secondary px-4 py-2 rounded-md text-sm"
               >
                 {labels.import_another}
               </button>

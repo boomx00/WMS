@@ -112,7 +112,7 @@ export default function TambahanPanel({ soNumber }: { soNumber: string }) {
   const totalOutstanding = items.reduce((sum, it) => sum + Math.max(0, it.pickedQty - it.shippedQty), 0);
   const isEmpty = items.length === 0;
   return (
-    <div className="pl-10 mt-3 border-l border-zinc-800">
+    <div className="pl-10 mt-3 border-l border-zinc-700">
       <div className="pl-4">
         <div className="flex flex-wrap items-center gap-3">
           <span className="text-sm font-medium text-amber-400 underline underline-offset-4">
@@ -130,11 +130,11 @@ export default function TambahanPanel({ soNumber }: { soNumber: string }) {
         </div>
 
         {isEmpty ? (
-          <p className="text-xs text-zinc-600 mt-2">Belum ada barang tambahan yang di-pick.</p>
+          <p className="text-xs text-zinc-400 mt-2">Belum ada barang tambahan yang di-pick.</p>
         ) : (
           <table className="w-full text-sm mt-2">
             <thead>
-              <tr className="text-zinc-500 text-left">
+              <tr className="text-zinc-300 text-left">
                 <th className="py-1 font-medium">SKU</th>
                 <th className="py-1 font-medium">Nama</th>
                 <th className="py-1 font-medium text-right">Picked</th>
@@ -162,7 +162,7 @@ export default function TambahanPanel({ soNumber }: { soNumber: string }) {
             <button
               onClick={handleConfirmTambahan}
               disabled={confirming}
-              className="px-3 py-1.5 rounded-md border border-zinc-700 text-xs font-medium text-zinc-300 hover:bg-zinc-900 disabled:opacity-50 transition-colors"
+              className="btn-secondary px-3 py-1.5 rounded-md text-xs"
             >
               {confirming ? "Confirming..." : `Confirm Tambahan (release ${totalOutstanding} leftover)`}
             </button>
@@ -175,26 +175,26 @@ export default function TambahanPanel({ soNumber }: { soNumber: string }) {
               {tambahan.convertedAt ? new Date(tambahan.convertedAt).toLocaleDateString() : ""}.
             </p>
           ) : !canAct ? (
-            <p className="text-xs text-zinc-600">Not converted to an SO yet.</p>
+            <p className="text-xs text-zinc-400">Not converted to an SO yet.</p>
           ) : (
             <div className="flex flex-wrap items-end gap-2">
               <div>
-                <label className="block text-[10px] text-zinc-500 mb-1">Real SO Number</label>
+                <label className="block text-[10px] text-zinc-300 mb-1">Real SO Number</label>
                 <input
                   type="text"
                   value={newSoNumber}
                   onChange={(e) => setNewSoNumber(e.target.value)}
                   placeholder="e.g. SO-10234"
-                  className="px-2 py-1.5 rounded-md bg-zinc-900 border border-zinc-800 text-sm font-mono focus:outline-none focus:border-amber-500"
+                  className="px-2 py-1.5 rounded-md bg-zinc-900 border border-zinc-500 text-sm font-mono focus:outline-none focus:border-amber-500"
                 />
               </div>
               <div>
-                <label className="block text-[10px] text-zinc-500 mb-1">Order Date</label>
+                <label className="block text-[10px] text-zinc-300 mb-1">Order Date</label>
                 <input
                   type="date"
                   value={orderDate}
                   onChange={(e) => setOrderDate(e.target.value)}
-                  className="px-2 py-1.5 rounded-md bg-zinc-900 border border-zinc-800 text-sm focus:outline-none focus:border-amber-500"
+                  className="px-2 py-1.5 rounded-md bg-zinc-900 border border-zinc-500 text-sm focus:outline-none focus:border-amber-500"
                 />
               </div>
               <button
@@ -253,7 +253,7 @@ function TambahanItemRow({
   return (
     <tr className="border-t border-zinc-900">
       <td className="py-1 font-mono">{item.itemSku}</td>
-      <td className="py-1 text-zinc-400">{item.itemName}</td>
+      <td className="py-1 text-zinc-200">{item.itemName}</td>
       <td className="py-1 text-right font-mono">{item.pickedQty}</td>
       <td className="py-1 text-right font-mono">{item.shippedQty}</td>
       <td className="py-1 text-right font-mono">{outstanding}</td>
@@ -267,7 +267,7 @@ function TambahanItemRow({
 
         {showPopup && (
           <div className="absolute right-0 top-6 z-10 w-64 rounded-md border border-zinc-700 bg-zinc-900 shadow-lg p-3 text-left">
-            <p className="text-xs text-zinc-300 mb-2">
+            <p className="text-xs text-zinc-100 mb-2">
               Kembalikan {outstanding} {item.itemSku} ke:
             </p>
             <div className="flex flex-col gap-1.5">
@@ -291,7 +291,7 @@ function TambahanItemRow({
                   setError(null);
                 }}
                 disabled={saving}
-                className="px-2 py-1 text-xs text-zinc-500 hover:text-zinc-300"
+                className="px-2 py-1 text-xs text-zinc-300 hover:text-zinc-300"
               >
                 Batal
               </button>

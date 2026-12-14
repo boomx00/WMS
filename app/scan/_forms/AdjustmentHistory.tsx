@@ -20,6 +20,7 @@ const FALLBACK_LABELS = {
   no_adjustments: "No adjustments yet.",
   load_more: "Load more",
   unmarked_only_hint: "Staging location — previous / new are the unmarked (ecer) quantity",
+  th_approved_by: "Approved by",
 };
 
 const PAGE = 100;
@@ -146,7 +147,17 @@ export function AdjustmentHistory({ kind, refreshKey = 0 }: { kind: AdjustmentKi
                     {unit}
                   </td>
                   <td className="py-2 px-4 text-zinc-400">{r.reason || "—"}</td>
-                  <td className="py-2 px-4 text-zinc-500">{r.username ?? "—"}</td>
+                  <td className="py-2 px-4 text-zinc-500 whitespace-nowrap">
+                    {r.username ?? "—"}
+                    {r.approvedBy && (
+                      <span
+                        title={`${labels.th_approved_by}: ${r.approvedBy}${r.requestCode ? ` (${r.requestCode})` : ""}`}
+                        className="ml-1.5 text-[10px] px-1 py-0.5 rounded bg-emerald-950/60 text-emerald-400"
+                      >
+                        ✓ {r.approvedBy}
+                      </span>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>

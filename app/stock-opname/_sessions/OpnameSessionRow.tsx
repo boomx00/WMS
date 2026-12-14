@@ -76,7 +76,7 @@ export function OpnameSessionRow({ session, labels }: { session: Session; labels
     <div className="border border-zinc-800 rounded-lg bg-zinc-900/30 overflow-hidden">
       <button
         onClick={toggle}
-        className="w-full flex items-center justify-between p-4 text-left hover:bg-zinc-900/60 transition-colors"
+        className={`w-full flex items-center justify-between p-4 text-left hover:bg-zinc-900/60 transition-colors ${open ? "row-open" : ""}`}
       >
         <div className="flex items-center gap-2">
           <span className={`text-zinc-500 text-xs transition-transform ${open ? "rotate-90" : ""}`}>▶</span>
@@ -120,7 +120,7 @@ export function OpnameSessionRow({ session, labels }: { session: Session; labels
       </button>
 
       {open && (
-        <div className="px-4 pb-4">
+        <div className="row-detail px-4 pt-4 pb-4">
           {/* {(session.status === "DONE" || session.status === "CONFIRMED") && (
             <div className="mb-4 flex items-center gap-3">
               <button

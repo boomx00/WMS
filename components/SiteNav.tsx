@@ -64,6 +64,13 @@ function isCurrent(pathname: string | null, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`)
 }
 
+// A nav link; the page you're on gets .nav-current (accent color, globals.css).
+function navLinkClass(pathname: string | null, href: string, idleText: string): string {
+  return isCurrent(pathname, href)
+    ? "nav-current block px-3 py-2 rounded-md text-sm transition-colors"
+    : `block px-3 py-2 rounded-md text-sm ${idleText} hover:text-zinc-100 hover:bg-zinc-800/80 transition-colors`
+}
+
 const adminItems = [
   { href: "/items", label: "Items" },
   { href: "/locations", label: "Locations" },
@@ -157,6 +164,10 @@ export default function SiteNav({
   }
 
   const visibleAdminItems = masterItem.filter((item) => !access || canAccessPath(item.href, access))
+  // Master Data holds the page you're on: its label stays bright.
+  const groupHasCurrent = visibleAdminItems.some(
+    (item) => item.key !== "Master_Data" && isCurrent(pathname, item.href)
+  )
 
   return (
     <>
@@ -202,7 +213,7 @@ export default function SiteNav({
               <a
                 key={item.key}
                 href={item.href}
-                className="block px-3 py-2 rounded-md text-sm text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/80 transition-colors"
+                className={navLinkClass(pathname, item.href, "text-zinc-400")}
               >
                 {item.label}
               </a>
@@ -214,7 +225,7 @@ export default function SiteNav({
           <div>
             <button
               onClick={() => setAdminOpen((prev) => !prev)}
-              className="w-full flex items-center justify-between px-3 py-2 rounded-md text-sm text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/80 transition-colors"
+              className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-sm text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/80 transition-colors ${groupHasCurrent ? "nav-parent-current" : ""}`}
             >
               <span>  {visibleAdminItems.find((item) => item.key === "Master_Data")?.label}
 </span>
@@ -245,7 +256,7 @@ export default function SiteNav({
                   <a
                     key={item.href}
                     href={item.href}
-                    className="block px-3 py-2 rounded-md text-sm text-zinc-500 hover:text-zinc-100 hover:bg-zinc-800/80 transition-colors"
+                    className={navLinkClass(pathname, item.href, "text-zinc-500")}
                   >
                     {item.label}
                   </a>
@@ -358,7 +369,7 @@ export default function SiteNav({
                   key={item.key}
                   href={item.href}
                   onClick={() => setOpen(false)}
-                  className="block px-3 py-2 rounded-md text-sm text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/80 transition-colors"
+                  className={navLinkClass(pathname, item.href, "text-zinc-400")}
                 >
                   {item.label}
                 </a>
@@ -370,7 +381,7 @@ export default function SiteNav({
             <div>
               <button
                 onClick={() => setAdminOpen((prev) => !prev)}
-                className="w-full flex items-center justify-between px-3 py-2 rounded-md text-sm text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/80 transition-colors"
+                className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-sm text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/80 transition-colors ${groupHasCurrent ? "nav-parent-current" : ""}`}
               >
                 <span>
                     {visibleAdminItems.find((item) => item.key === "Master_Data")?.label}
@@ -403,7 +414,7 @@ export default function SiteNav({
       key={item.href}
       href={item.href}
       onClick={() => setOpen(false)}
-      className="block px-3 py-2 rounded-md text-sm text-zinc-500 hover:text-zinc-100 hover:bg-zinc-800/80 transition-colors"
+      className={navLinkClass(pathname, item.href, "text-zinc-500")}
     >
       {item.label}
     </a>
@@ -458,12 +469,14 @@ function NavDropdown({
   onToggle: () => void;
   onNavigate?: () => void;
 }) {
+  const pathname = usePathname();
+  const groupHasCurrent = items.some((item) => isCurrent(pathname, item.href));
   return (
     <div>
       <button
         onClick={onToggle}
         aria-expanded={open}
-        className="w-full flex items-center justify-between px-3 py-2 rounded-md text-sm text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/80 transition-colors"
+        className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-sm text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/80 transition-colors ${groupHasCurrent ? "nav-parent-current" : ""}`}
       >
         <span>{label}</span>
         <svg
@@ -485,7 +498,7 @@ function NavDropdown({
               key={item.key}
               href={item.href}
               onClick={onNavigate}
-              className="block px-3 py-2 rounded-md text-sm text-zinc-500 hover:text-zinc-100 hover:bg-zinc-800/80 transition-colors"
+              className={navLinkClass(pathname, item.href, "text-zinc-500")}
             >
               {item.label}
             </a>

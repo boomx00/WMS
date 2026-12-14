@@ -14,6 +14,7 @@ const STOCK_ROUTES: RegExp[] = [
   /^\/api\/pallets(\/|$)/,
   // Adjustments and manual stock corrections.
   /^\/api\/bulk-adjustments(\/|$)/,
+  /^\/api\/adjustment-requests\/[^/]+\/approve$/,
   /^\/api\/other-transactions(\/|$)/,
   /^\/api\/stock-opname\/[^/]+\/adjust$/,
   // Sales order actions that write to the stock ledger.

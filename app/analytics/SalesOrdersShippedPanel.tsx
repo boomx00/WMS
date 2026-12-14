@@ -270,7 +270,7 @@ export default function SalesOrdersShippedPanel() {
                       <Fragment key={so.salesOrderId}>
                         <tr
                           onClick={() => toggle(so.salesOrderId)}
-                          className="cursor-pointer hover:bg-zinc-900/40 border-t border-zinc-800"
+                          className={`cursor-pointer hover:bg-zinc-900/40 border-t border-zinc-800 ${isOpen ? "row-open" : ""}`}
                         >
                           <td className="px-3 py-2 font-mono">{so.soNumber}</td>
                           <td className="px-3 py-2 font-mono text-zinc-400">{so.salesOrderTypeName ?? "—"}</td>
@@ -287,7 +287,7 @@ export default function SalesOrdersShippedPanel() {
                           </td>
                         </tr>
                         {isOpen && (
-                          <tr className="border-t border-zinc-800/60">
+                          <tr className="row-detail border-t border-zinc-800/60">
                             <td colSpan={9} className="px-3 py-3 bg-zinc-950/40">
                               <table className="w-full text-xs">
                                 <thead>

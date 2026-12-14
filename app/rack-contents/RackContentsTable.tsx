@@ -101,7 +101,7 @@ export default function RackContentsTable({ rows }: { rows: Row[] }) {
                   disabled={row.pallets.length === 0}
                   className={`w-full flex items-center justify-between px-4 py-3 text-left transition-colors ${
                     row.pallets.length > 0 ? "hover:bg-zinc-900/50" : "cursor-default"
-                  }`}
+                  } ${isOpen && row.pallets.length > 0 ? "row-open" : ""}`}
                 >
                   <span className="flex items-center gap-2">
                     {row.pallets.length > 0 && (
@@ -137,7 +137,7 @@ export default function RackContentsTable({ rows }: { rows: Row[] }) {
                 </button>
 
                 {isOpen && row.pallets.length > 0 && (
-  <div className="bg-zinc-950/40 border-t border-zinc-800">
+  <div className="row-detail bg-zinc-950/40 border-t border-zinc-800">
     <table className="w-full text-xs">
       <thead>
         <tr className="text-zinc-600 text-left">

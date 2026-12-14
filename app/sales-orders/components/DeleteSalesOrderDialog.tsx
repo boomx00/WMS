@@ -70,7 +70,7 @@ export default function DeleteSalesOrderDialog({
   const floor = plan?.floor ?? "FLOOR";
   const total = plan?.lines.reduce((n, l) => n + l.quantity, 0) ?? 0;
   const th = "py-2 px-2 font-medium";
-  const td = "py-1.5 px-2 border-t border-zinc-800/60";
+  const td = "py-1.5 px-2 border-t border-zinc-700/60";
 
   return (
     <div
@@ -80,21 +80,21 @@ export default function DeleteSalesOrderDialog({
         if (e.target === e.currentTarget && !deleting) onClose();
       }}
     >
-      <div className="w-full max-w-2xl max-h-[85vh] bg-zinc-950 border border-zinc-800 rounded-lg flex flex-col overflow-hidden">
-        <div className="px-5 py-3 border-b border-zinc-800">
+      <div className="w-full max-w-2xl max-h-[85vh] bg-zinc-950 border border-zinc-700 rounded-lg flex flex-col overflow-hidden">
+        <div className="px-5 py-3 border-b border-zinc-700">
           <h2 className="text-lg font-semibold">
             {labels.delete_title} <span className="font-mono text-amber-500">{soNumber}</span>
           </h2>
-          <p className="text-xs text-zinc-500 mt-1">{labels.delete_intro.replace("{floor}", floor)}</p>
+          <p className="text-xs text-zinc-300 mt-1">{labels.delete_intro.replace("{floor}", floor)}</p>
         </div>
 
         <div className="flex-1 overflow-auto px-5 py-3">
-          {!plan && !error && <p className="text-sm text-zinc-500">{labels.delete_loading}</p>}
-          {plan && plan.lines.length === 0 && <p className="text-sm text-zinc-400">{labels.delete_nothing}</p>}
+          {!plan && !error && <p className="text-sm text-zinc-300">{labels.delete_loading}</p>}
+          {plan && plan.lines.length === 0 && <p className="text-sm text-zinc-200">{labels.delete_nothing}</p>}
           {plan && plan.lines.length > 0 && (
             <table className="w-full text-xs">
               <thead>
-                <tr className="text-zinc-500 text-left">
+                <tr className="text-zinc-300 text-left">
                   <th className={th}>{labels.th_sku}</th>
                   <th className={th}>{labels.delete_th_from}</th>
                   <th className={th}>{labels.delete_th_to}</th>
@@ -105,14 +105,14 @@ export default function DeleteSalesOrderDialog({
                 {plan.lines.map((l, i) => (
                   <tr key={i}>
                     <td className={td}>
-                      <div className="font-mono text-zinc-300">{l.sku}</div>
-                      <div className="text-zinc-500">{l.name}</div>
+                      <div className="font-mono text-zinc-100">{l.sku}</div>
+                      <div className="text-zinc-300">{l.name}</div>
                     </td>
                     <td className={td}>
                       {l.kind === "staged" ? (
                         <>
                           <span className="font-mono text-amber-500">{l.fromLocationCode}</span>{" "}
-                          <span className="text-zinc-500">({labels.delete_staged})</span>
+                          <span className="text-zinc-300">({labels.delete_staged})</span>
                         </>
                       ) : (
                         <span className="text-sky-300">{labels.delete_shipped}</span>
@@ -141,12 +141,12 @@ export default function DeleteSalesOrderDialog({
           {error && <p className="mt-3 text-sm text-red-400">{error}</p>}
         </div>
 
-        <div className="px-5 py-3 border-t border-zinc-800 flex justify-end gap-2">
+        <div className="px-5 py-3 border-t border-zinc-700 flex justify-end gap-2">
           <button
             type="button"
             onClick={onClose}
             disabled={deleting}
-            className="px-3 py-1.5 rounded-md border border-zinc-800 text-sm text-zinc-400 hover:text-zinc-100 disabled:opacity-40"
+            className="btn-secondary px-3 py-1.5 rounded-md text-sm"
           >
             {labels.cancel}
           </button>

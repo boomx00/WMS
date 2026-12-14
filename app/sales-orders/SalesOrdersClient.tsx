@@ -14,14 +14,14 @@ import { formatTruckTime } from "./components/helpers";
 import { usePageLabels } from "@/lib/hooks/usePageLabels";
 import { SO_TYPE_SALES_PAGE_LABELS } from "@/lib/salesOrderTypeLabels";
 const OVERALL_STATUS_STYLES: Record<string, string> = {
-  NOT_STARTED: "bg-zinc-800 text-zinc-400",
-  PARTIAL: "bg-amber-950 text-amber-300",
-  COMPLETE: "bg-emerald-950 text-emerald-300",
+  NOT_STARTED: "bg-zinc-700 text-zinc-100 ring-1 ring-zinc-500",
+  PARTIAL: "bg-yellow-500/15 text-yellow-300 ring-1 ring-yellow-500/50",
+  COMPLETE: "bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-500/50",
 };
 const STATUS_STYLES: Record<string, string> = {
-  PENDING: "bg-zinc-800 text-zinc-400",
-  PICKING: "bg-amber-950 text-amber-300",
-  SHIPPED: "bg-emerald-950 text-emerald-300",
+  PENDING: "bg-zinc-700 text-zinc-100 ring-1 ring-zinc-500",
+  PICKING: "bg-yellow-500/15 text-yellow-300 ring-1 ring-yellow-500/50",
+  SHIPPED: "bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-500/50",
 };
 type SortDirection = "asc" | "desc";
 
@@ -127,7 +127,7 @@ export default function SalesOrdersClient({
     <div>
        <header className="mb-8">
               <h1 className="text-2xl font-semibold">{labels.sales_orders_header}</h1>
-              <p className="text-zinc-500 text-sm mt-1">
+              <p className="text-zinc-300 text-sm mt-1">
                 {labels.header_description}
               </p>
             </header>
@@ -140,7 +140,7 @@ export default function SalesOrdersClient({
       )}
 
       <div className="flex flex-wrap items-center gap-2 mb-3">
-        <span className="text-xs text-zinc-500 mr-1">{labels.document_type}</span>
+        <span className="text-xs text-zinc-300 mr-1">{labels.document_type}</span>
         {typeFilterOptions.map((option) => (
           <button
             key={option.value || "all"}
@@ -149,7 +149,7 @@ export default function SalesOrdersClient({
             className={`px-3 py-1 rounded-md border text-xs font-mono transition-colors ${
               typeFilter === option.value
                 ? "border-amber-500 bg-amber-500/10 text-amber-400"
-                : "border-zinc-800 text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/80"
+                : "border-zinc-700 text-zinc-200 hover:text-zinc-100 hover:bg-zinc-800/80"
             }`}
           >
             {option.label}
@@ -162,10 +162,10 @@ export default function SalesOrdersClient({
         value={search}
         onChange={(e) => setSearch(e.target.value)}
         placeholder={labels.search_placeholder}
-        className="w-full px-3 py-2 rounded-md bg-zinc-900 border border-zinc-800 text-sm mb-3 focus:outline-none focus:border-amber-500"
+        className="w-full px-3 py-2 rounded-md bg-zinc-900 border border-zinc-500 text-sm mb-3 focus:outline-none focus:border-amber-500"
       />
 
-      <p className="text-xs text-zinc-600 mb-3">
+      <p className="text-xs text-zinc-400 mb-3">
         {searching
           ? "Searching..."
           : searchResults !== null
@@ -173,10 +173,10 @@ export default function SalesOrdersClient({
           : `Page ${page} of ${totalPages} · ${labels.total} ${totalCount.toLocaleString()} ${labels.sales_orders}`}
       </p>
 
-      <div className="border border-zinc-800 rounded-lg overflow-hidden mb-4">
+      <div className="border border-zinc-700 rounded-lg overflow-hidden mb-4">
         <table className="w-full text-sm">
           <thead>
-            <tr className="bg-zinc-900 text-zinc-500 text-left">
+            <tr className="table-head text-left">
               <th className="px-4 py-3 font-medium w-8"></th>
               <th className="px-4 py-3 font-medium">
                 <button
@@ -197,7 +197,7 @@ export default function SalesOrdersClient({
           <tbody>
             {sortedOrders.length === 0 ? (
               <tr>
-                <td colSpan={7} className="px-4 py-8 text-center text-zinc-600">
+                <td colSpan={7} className="px-4 py-8 text-center text-zinc-400">
                   No sales orders yet.
                 </td>
               </tr>
@@ -209,12 +209,12 @@ export default function SalesOrdersClient({
                 return (
                   <Fragment key={order.id}>
                     <tr
-                      className="border-t border-zinc-800 hover:bg-zinc-900/50 cursor-pointer"
+                      className={`border-t border-zinc-700 hover:bg-zinc-900/50 cursor-pointer ${isOpen ? "row-open" : ""}`}
                       onClick={() => toggle(order.id)}
                     >
                       <td className="px-4 py-3">
                         <span
-                          className={`text-zinc-500 text-xs transition-transform inline-block ${
+                          className={`text-zinc-300 text-xs transition-transform inline-block ${
                             isOpen ? "rotate-90" : ""
                           }`}
                         >
@@ -223,18 +223,18 @@ export default function SalesOrdersClient({
                       </td>
                       <td className="px-4 py-3 font-mono text-amber-500">
                         {order.salesOrderTypeId != null && typeNameById.has(order.salesOrderTypeId) && (
-                          <span className="mr-2 text-[10px] uppercase tracking-wide px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300">
+                          <span className="mr-2 text-[10px] uppercase tracking-wide px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-100">
                             {typeNameById.get(order.salesOrderTypeId)}
                           </span>
                         )}
                         {order.soNumber}
                         {order.matchedVia && (
-                          <div className="mt-0.5 text-[10px] font-sans text-zinc-500">
-                            via Tambahan <span className="font-mono text-zinc-400">{order.matchedVia}</span>
+                          <div className="mt-0.5 text-[10px] font-sans text-zinc-300">
+                            via Tambahan <span className="font-mono text-zinc-200">{order.matchedVia}</span>
                           </div>
                         )}
                       </td>
-                      <td className="px-4 py-3 text-zinc-400">
+                      <td className="px-4 py-3 text-zinc-200">
                         {new Date(order.orderDate).toLocaleDateString()}
                       </td>
                       <td className="px-4 py-3">
@@ -244,10 +244,10 @@ export default function SalesOrdersClient({
                           {order.overallStatus.replace("_", " ")}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-zinc-500 text-xs">
+                      <td className="px-4 py-3 text-zinc-300 text-xs">
                         {order.pickedByUsers.length === 0 ? "—" : order.pickedByUsers.join(", ")}
                       </td>
-                      <td className="px-4 py-3 text-right text-zinc-400">{order.items.length}</td>
+                      <td className="px-4 py-3 text-right text-zinc-200">{order.items.length}</td>
                       <td className="px-4 py-3 text-right whitespace-nowrap">
                         {canEdit && (
                           <button
@@ -275,7 +275,7 @@ export default function SalesOrdersClient({
                       </td>
                     </tr>
                     {isOpen && (
-                      <tr className="border-t border-zinc-800/60 bg-zinc-950/40">
+                      <tr className="row-detail border-t border-zinc-700/60 bg-zinc-950/40">
                         <td colSpan={7} className="px-4 py-4">
                           {isEditing && canEdit ? (
                             <EditSalesOrderForm
@@ -288,80 +288,80 @@ export default function SalesOrdersClient({
                             <>
                             <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1 mb-3 text-xs">
                               <div>
-                                <span className="text-zinc-500">{labels.truck_enter}: </span>
-                                <span className="text-zinc-300 font-mono">
+                                <span className="text-zinc-300">{labels.truck_enter}: </span>
+                                <span className="text-zinc-100 font-mono">
                                   {formatTruckTime(order.truckEnterTime as string | null)}
                                 </span>
                               </div>
                               <div>
-                                <span className="text-zinc-500">{labels.truck_leave}: </span>
-                                <span className="text-zinc-300 font-mono">
+                                <span className="text-zinc-300">{labels.truck_leave}: </span>
+                                <span className="text-zinc-100 font-mono">
                                   {formatTruckTime(order.truckLeaveTime as string | null)}
                                 </span>
                               </div>
-                              <div className="text-zinc-600">{labels.truck_times_note}</div>
+                              <div className="text-zinc-400">{labels.truck_times_note}</div>
                             </div>
                             <table className="w-full text-xs">
                               <thead>
-                                <tr className="text-zinc-500 text-left">
-                                  <th className="py-2 font-medium">{labels.th_sku}</th>
-                                  <th className="py-2 font-medium">{labels.products}</th>
-                                  {/* <th className="py-2 font-medium text-right">Carton/Pallet</th> */}
-                                  {/* <th className="py-2 font-medium text-right">xxx</th> */}
-                                  <th className="py-2 font-medium">{labels.th_ordered}</th>
-                                  <th className="py-2 font-medium">{labels.th_shipped}</th>
-                                  <th className="py-2 font-medium">{labels.th_status}</th>
-                                  <th className="py-2 font-medium">{labels.th_picked_from}</th>
-                                  <th className="py-2 font-medium">{labels.th_shipped_by}</th>
+                                <tr className="table-head-sub text-left">
+                                  <th className="py-2 px-2 font-medium">{labels.th_sku}</th>
+                                  <th className="py-2 px-2 font-medium">{labels.products}</th>
+                                  {/* <th className="py-2 px-2 font-medium text-right">Carton/Pallet</th> */}
+                                  {/* <th className="py-2 px-2 font-medium text-right">xxx</th> */}
+                                  <th className="py-2 px-2 font-medium">{labels.th_ordered}</th>
+                                  <th className="py-2 px-2 font-medium">{labels.th_shipped}</th>
+                                  <th className="py-2 px-2 font-medium">{labels.th_status}</th>
+                                  <th className="py-2 px-2 font-medium">{labels.th_picked_from}</th>
+                                  <th className="py-2 px-2 font-medium">{labels.th_shipped_by}</th>
                                 </tr>
                               </thead>
                               <tbody>
                                 {order.items.map((line, i) => (
-                                  <tr key={i} className="border-t border-zinc-800/60">
-                                    <td className="py-1.5 font-mono text-zinc-300">{line.itemSku}</td>
-                                    <td className="py-1.5 text-zinc-500">{line.itemName}</td>
-                                    {/* <td className="py-1.5 text-right font-mono text-zinc-400">
+                                  <tr key={i} className="border-t border-zinc-700/60">
+                                    <td className="py-1.5 px-2 font-mono text-zinc-100">{line.itemSku}</td>
+                                    <td className="py-1.5 px-2 text-zinc-300">{line.itemName}</td>
+                                    {/* <td className="py-1.5 px-2 text-right font-mono text-zinc-200">
                                       {line.palletCartonQty.toLocaleString()}
                                     </td> */}
-                                    <td className="py-1.5 font-mono">
+                                    <td className="py-1.5 px-2 font-mono">
                                       {line.quantity.toLocaleString()}
                                     </td>
-                                    <td className="py-1.5 font-mono">
+                                    <td className="py-1.5 px-2 font-mono">
                                       <ShippedCell order={order} line={line} isAdmin={isAdmin} />
                                     </td>
-                                    <td className="py-1.5">
+                                    <td className="py-1.5 px-2">
                                       <span
                                         className={`text-[10px] uppercase tracking-wide px-1.5 py-0.5 rounded ${STATUS_STYLES[line.status]}`}
                                       >
                                         {line.status}
                                       </span>
                                     </td>
-                                    <td className="py-1.5">
+                                    <td className="py-1.5 px-2">
                                       {line.pickedFrom.length === 0 ? (
-                                        <span className="text-zinc-700">—</span>
+                                        <span className="text-zinc-400">—</span>
                                       ) : (
                                         <div className="space-y-0.5">
                                           {line.pickedFrom.map((source, j) => (
-                                            <div key={j} className="font-mono text-zinc-400">
+                                            <div key={j} className="font-mono text-zinc-200">
                                               <span className="text-amber-500">{source.locationCode}</span>
                                               {" · "}
                                               {source.quantity.toLocaleString()}
                                               {source.type === "DEFAULT_PICKING" && (
                                                 <span className="text-purple-400"> (default)</span>
                                               )}
-                                              <span className="text-zinc-600"> — {source.username}</span>
+                                              <span className="text-zinc-400"> — {source.username}</span>
                                             </div>
                                           ))}
                                         </div>
                                       )}
                                     </td>
-                                    <td className="py-1.5">
+                                    <td className="py-1.5 px-2">
                                       {line.shippedBy.length === 0 ? (
-                                        <span className="text-zinc-700">—</span>
+                                        <span className="text-zinc-400">—</span>
                                       ) : (
                                         <div className="space-y-0.5">
                                           {line.shippedBy.map((s, j) => (
-                                            <div key={j} className="font-mono text-zinc-400">
+                                            <div key={j} className="font-mono text-zinc-200">
                                               {s.username} · {s.quantity.toLocaleString()}
                                             </div>
                                           ))}
@@ -405,17 +405,17 @@ export default function SalesOrdersClient({
           <button
             onClick={() => goToPage(page - 1)}
             disabled={page <= 1}
-            className="px-4 py-2 rounded-md border border-zinc-800 text-sm text-zinc-300 hover:bg-zinc-900 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+            className="btn-secondary px-4 py-2 rounded-md text-sm"
           >
             ← Previous
           </button>
-          <span className="text-xs text-zinc-500">
+          <span className="text-xs text-zinc-300">
             Page {page} of {totalPages}
           </span>
           <button
             onClick={() => goToPage(page + 1)}
             disabled={page >= totalPages}
-            className="px-4 py-2 rounded-md border border-zinc-800 text-sm text-zinc-300 hover:bg-zinc-900 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+            className="btn-secondary px-4 py-2 rounded-md text-sm"
           >
             Next →
           </button>

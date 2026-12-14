@@ -6,6 +6,11 @@ import StockColumnsSettings from "./StockColumnsSettings";
 import LocationStockCardsSettings, { LOCATION_STOCK_CARDS_LABELS } from "./LocationStockCardsSettings";
 import OpnameCycleSetting from "./OpnameCycleSetting";
 import OperationsFreezeSetting from "./OperationsFreezeSetting";
+import AdjustmentApprovalSetting from "./AdjustmentApprovalSetting";
+import AccentColorSetting from "./AccentColorSetting";
+import BorderColorSetting from "./BorderColorSetting";
+import HighlightSettings, { HIGHLIGHT_LABELS } from "./HighlightSettings";
+import type { HighlightOption } from "@/lib/highlightOptions";
 import PdaRulesSettings, { PDA_RULES_LABELS, type PdaRulesInitial } from "./PdaRulesSettings";
 import DefaultLocationsSetting, { MarkingSetting, type WarehouseDefaults } from "./DefaultLocationsSetting";
 import { useCan } from "@/lib/AccessContext";
@@ -29,6 +34,10 @@ export default function SettingsForm({
     ledgerStartIsDefault: boolean;
     markingEnabled: boolean;
     operationsFrozen: boolean;
+    adjustmentApprovalRequired: boolean;
+    accentColor: string; // #rrggbb
+    borderColor: string; // #rrggbb
+    highlightOptions: HighlightOption[];
     officeDayStartMinutes: number; // minutes after midnight WIB, 420 = 07:00
     opnameCycle: StockOpnameCycle;
     pdaRules: PdaRulesInitial;
@@ -36,11 +45,12 @@ export default function SettingsForm({
   warehouses: WarehouseDefaults[];
 }) {
   const [activeTab, setActiveTab] = useState<
-    "general" | "locations" | "pda" | "stockColumns" | "locationStockCards" | "translations"
+    "general" | "locations" | "pda" | "stockColumns" | "locationStockCards" | "translations" | "appearance"
   >("general");
   const cardLabels = usePageLabels("settings_page", LOCATION_STOCK_CARDS_LABELS);
   const pdaLabels = usePageLabels("settings_page", PDA_RULES_LABELS);
   const canEdit = useCan()("settings.edit");
+  const appearanceLabels = usePageLabels("settings_page", { ...HIGHLIGHT_LABELS, appearance: "Appearance" });
 
   const [allowDefaultCode, setAllowDefaultCode] = useState(initial.allowDefaultCodeTransactions);
   const [automaticInbound, setAutomaticInbound] = useState(initial.automaticInbound);
@@ -80,6 +90,11 @@ export default function SettingsForm({
         />
         <TabButton label={pdaLabels.pda_rules} active={activeTab === "pda"} onClick={() => setActiveTab("pda")} />
         <TabButton
+          label={appearanceLabels.appearance}
+          active={activeTab === "appearance"}
+          onClick={() => setActiveTab("appearance")}
+        />
+        <TabButton
           label={labels.stock_columns}
           active={activeTab === "stockColumns"}
           onClick={() => setActiveTab("stockColumns")}
@@ -96,7 +111,18 @@ export default function SettingsForm({
         />
       </div>
 
-      {activeTab === "translations" ? (
+      {activeTab === "appearance" ? (
+        <div className="space-y-4">
+          {!canEdit && (
+            <p className="text-xs text-zinc-500 border border-zinc-800 rounded-md px-3 py-2">
+              {labels.access_information}
+            </p>
+          )}
+          <AccentColorSetting readOnly={!canEdit} initial={initial.accentColor} />
+          <BorderColorSetting readOnly={!canEdit} initial={initial.borderColor} />
+          <HighlightSettings readOnly={!canEdit} initial={initial.highlightOptions} />
+        </div>
+      ) : activeTab === "translations" ? (
         <PageLabelsSettings readOnly={!canEdit} />
       ) : activeTab === "pda" ? (
         <div className="space-y-4">
@@ -132,6 +158,8 @@ export default function SettingsForm({
             </p>
           )}
           <OperationsFreezeSetting readOnly={!canEdit} initial={initial.operationsFrozen} />
+
+          <AdjustmentApprovalSetting readOnly={!canEdit} initial={initial.adjustmentApprovalRequired} />
 
           <OfficeHourSetting readOnly={!canEdit} initialMinutes={initial.officeDayStartMinutes} />
 
@@ -564,7 +592,9 @@ function TabButton({ label, active, onClick }: { label: string; active: boolean;
     <button
       onClick={onClick}
       className={`px-3 py-2 text-sm whitespace-nowrap border-b-2 -mb-px transition-colors ${
-        active ? "border-amber-500 text-amber-500" : "border-transparent text-zinc-500 hover:text-zinc-300"
+        active
+          ? "border-amber-500 text-amber-300 bg-amber-500/15 rounded-t-md font-medium"
+          : "border-transparent text-zinc-500 hover:text-zinc-300"
       }`}
     >
       {label}

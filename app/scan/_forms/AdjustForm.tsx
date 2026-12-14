@@ -6,6 +6,14 @@ import { usePageLabels } from "@/lib/hooks/usePageLabels";
 import { FeedbackBox } from "./FeedbackBox";
 import { AdjustmentHistory } from "./AdjustmentHistory";
 
+// Shown until these keys are added to the "scan" section of lib/pageLabels.ts.
+const FALLBACK_LABELS = {
+  sent_for_approval: "Sent for approval as",
+  stock_changes_after_approval: "Stock changes once it's approved (System Control → Approvals).",
+  reason_required: "Reason",
+  reason_missing: "Fill in the reason first",
+};
+
 export function AdjustForm() {
   const router = useRouter();
   const [locationCode, setLocationCode] = useState("");
@@ -16,11 +24,15 @@ export function AdjustForm() {
   const [success, setSuccess] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [historyKey, setHistoryKey] = useState(0);
-  const labels = usePageLabels("scan")
+  const labels = usePageLabels("scan", FALLBACK_LABELS)
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     setSuccess(null);
+    if (!reason.trim()) {
+      setError(labels.reason_missing);
+      return;
+    }
     setLoading(true);
 
     const res = await fetch("/api/location-stock/adjust", {
@@ -43,7 +55,12 @@ export function AdjustForm() {
 
     const data = await res.json();
     const sign = data.delta > 0 ? "+" : "";
-    setSuccess(`Adjusted ${itemSku.trim()} at ${locationCode.trim()}: ${data.previousQuantity} → ${data.newQuantity} (${sign}${data.delta})`);
+    const change = `${data.itemSku} at ${data.locationCode}: ${data.previousQuantity} → ${data.newQuantity} (${sign}${data.delta})`;
+    setSuccess(
+      data.pending
+        ? `${labels.sent_for_approval} ${data.requestCode} — ${change}. ${labels.stock_changes_after_approval}`
+        : `Adjusted ${change}`
+    );
     setLocationCode("");
     setItemSku("");
     setNewQuantity("");
@@ -92,9 +109,12 @@ export function AdjustForm() {
         </div>
 
         <div>
-          <label className="block text-xs text-zinc-500 mb-1">{labels.reason}</label>
+          <label className="block text-xs text-zinc-500 mb-1">
+            {labels.reason_required} <span className="text-red-400">*</span>
+          </label>
           <input
             type="text"
+            required
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             placeholder="e.g. Physical recount, data entry error"
@@ -104,7 +124,7 @@ export function AdjustForm() {
 
         <button
           type="submit"
-          disabled={loading || !locationCode || !itemSku || newQuantity === ""}
+          disabled={loading || !locationCode || !itemSku || newQuantity === "" || !reason.trim()}
           className="px-4 py-2 rounded-md bg-amber-500 text-zinc-950 text-sm font-medium hover:bg-amber-400 disabled:opacity-50 transition-colors"
         >
           {loading ? "Adjusting..." : labels.apply_adjustment}

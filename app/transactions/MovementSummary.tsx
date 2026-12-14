@@ -128,7 +128,7 @@ export default function MovementSummary() {
                   <div key={row.itemSku} className="border-b border-zinc-800 last:border-b-0">
                     <button
                       onClick={() => toggle(row.itemSku)}
-                      className="w-full flex items-center justify-between px-3 py-2 text-left hover:bg-zinc-900/60 transition-colors"
+                      className={`w-full flex items-center justify-between px-3 py-2 text-left hover:bg-zinc-900/60 transition-colors ${isOpen ? "row-open" : ""}`}
                     >
                       <span className="flex items-center gap-2 text-xs">
                         <span className={`text-zinc-500 transition-transform ${isOpen ? "rotate-90" : ""}`}>
@@ -145,7 +145,7 @@ export default function MovementSummary() {
                     </button>
 
                     {isOpen && (
-                      <div className="bg-zinc-950/50 px-3 pb-2">
+                      <div className="row-detail bg-zinc-950/50 px-3 pb-2">
                         <table className="w-full text-[11px]">
                           <thead>
                             <tr className="text-zinc-600 text-left">

@@ -1,9 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { usePageLabels } from "@/lib/hooks/usePageLabels";
 import { useCan } from "@/lib/AccessContext";
-import type { ActionKey } from "@/lib/pages";
 import { InboundForm } from "./_forms/InboundForm";
 import { InitialStockForm } from "./_forms/InitialStockForm";
 import { ConfirmInboundForm } from "./_forms/ConfirmInboundForm";
@@ -13,28 +12,63 @@ import { CheckSoForm } from "./_forms/CheckSoForm";
 import { CorrectQtyForm } from "./_forms/CorrectQtyForm";
 import { AdjustBulkForm } from "./_forms/AdjustBulkForm";
 import { AdjustPacksForm } from "./_forms/AdjustPacksForm";
+import { AdjustmentApprovals } from "./_forms/AdjustmentApprovals";
 
-type Tab = "INBOUND" | "SHIP" | "INITIAL_STOCK" | "CONFIRM" | "ADJUST_LOCATION" | "ADJUST_BULK" | "ADJUST_PACKS" | "ADJUST_PALLET_QTY" | "CHECK_SO";
+type Tab =
+  | "INBOUND"
+  | "SHIP"
+  | "INITIAL_STOCK"
+  | "CONFIRM"
+  | "ADJUST_LOCATION"
+  | "ADJUST_BULK"
+  | "ADJUST_PACKS"
+  | "ADJUST_PALLET_QTY"
+  | "CHECK_SO"
+  | "APPROVALS";
 
-// Shown until th_adjust_packs is added to the "scan" section of lib/pageLabels.ts.
-const FALLBACK_LABELS = { th_adjust_packs: "Adjust Packs" };
+// Shown until these keys are added to the "scan" section of lib/pageLabels.ts.
+const FALLBACK_LABELS = { th_adjust_packs: "Adjust Packs", th_approvals: "Approvals" };
 
 export default function ScanForms() {
   const labels = usePageLabels("scan", FALLBACK_LABELS)
   const can = useCan();
+  const canApprove = can("scan.approveAdjustments");
+  const canRequest = can("scan.adjustLocation") || can("scan.adjustBulk");
   // Each tab is its own permission on /permissions (see lib/pages.ts).
-  const allTabs: { key: Tab; label: string; action: ActionKey }[] = [
-    { key: "INBOUND", label: labels.th_inbound, action: "scan.inbound" },
-    { key: "ADJUST_LOCATION", label: labels.th_adjust, action: "scan.adjustLocation" },
-    { key: "ADJUST_BULK", label: labels.th_adjust_bulk, action: "scan.adjustBulk" },
-    { key: "ADJUST_PACKS", label: labels.th_adjust_packs, action: "scan.adjustPacks" },
-    { key: "ADJUST_PALLET_QTY", label: labels.th_correct, action: "scan.correctQty" },
+  // Approvals: approvers see every request; Adjust / Bulk Adjust users see
+  // their own.
+  const allTabs: { key: Tab; label: string; show: boolean }[] = [
+    { key: "INBOUND", label: labels.th_inbound, show: can("scan.inbound") },
+    { key: "ADJUST_LOCATION", label: labels.th_adjust, show: can("scan.adjustLocation") },
+    { key: "ADJUST_BULK", label: labels.th_adjust_bulk, show: can("scan.adjustBulk") },
+    { key: "ADJUST_PACKS", label: labels.th_adjust_packs, show: can("scan.adjustPacks") },
+    { key: "ADJUST_PALLET_QTY", label: labels.th_correct, show: can("scan.correctQty") },
+    { key: "APPROVALS", label: labels.th_approvals, show: canApprove || canRequest },
     // { key: "CHECK_SO", label: labels.th_check_so },
   ];
-  const tabs = allTabs.filter((t) => can(t.action));
+  const tabs = allTabs.filter((t) => t.show);
   const [selected, setTab] = useState<Tab | null>(null);
   // Falls back to the first tab this role may use.
   const tab: Tab | null = tabs.some((t) => t.key === selected) ? selected : tabs[0]?.key ?? null;
+
+  // Badge on the Approvals tab: requests waiting (approvers: everyone's;
+  // others: their own). Re-read whenever the tab changes, so a submit on
+  // Adjust / Bulk Adjust shows up when switching over.
+  const [pendingCount, setPendingCount] = useState(0);
+  const showApprovals = canApprove || canRequest;
+  useEffect(() => {
+    if (!showApprovals || tab === "APPROVALS") return;
+    let cancelled = false;
+    fetch("/api/adjustment-requests?status=PENDING&limit=1")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!cancelled && data) setPendingCount(data.pendingCount ?? 0);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [showApprovals, tab]);
 
   if (!tab) {
     return (
@@ -64,6 +98,15 @@ export default function ScanForms() {
     }`}
   >
     {t.label}
+    {t.key === "APPROVALS" && pendingCount > 0 && (
+      <span
+        className={`ml-1.5 px-1.5 rounded-full text-[10px] ${
+          tab === t.key ? "bg-zinc-950 text-amber-400" : "bg-amber-500 text-zinc-950"
+        }`}
+      >
+        {pendingCount}
+      </span>
+    )}
   </button>
 ))}
       </div>
@@ -78,6 +121,7 @@ export default function ScanForms() {
 {tab === "ADJUST_PALLET_QTY" && <CorrectQtyForm />}
 {tab === "ADJUST_BULK" && <AdjustBulkForm />}
 {tab === "ADJUST_PACKS" && <AdjustPacksForm />}
+{tab === "APPROVALS" && <AdjustmentApprovals onChanged={setPendingCount} />}
       </div>
     </div>
   );

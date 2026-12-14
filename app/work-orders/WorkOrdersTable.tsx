@@ -218,7 +218,7 @@ const labels = usePageLabels("work_orders_page")
               >
                 <button
                   onClick={() => toggle(wo.workOrderNumber)}
-                  className="w-full flex items-baseline justify-between p-4 text-left hover:bg-zinc-900/60 transition-colors"
+                  className={`w-full flex items-baseline justify-between p-4 text-left hover:bg-zinc-900/60 transition-colors ${isOpen ? "row-open" : ""}`}
                 >
                   <span className="flex items-center gap-2">
                     <span
@@ -245,7 +245,7 @@ const labels = usePageLabels("work_orders_page")
                 </button>
 
                 {isOpen && (
-                  <div className="border-t border-zinc-800 bg-zinc-950/50">
+                  <div className="row-detail border-t border-zinc-800 bg-zinc-950/50">
                     {(() => {
                       const mesCheck = mesChecks[wo.workOrderNumber];
                       const rows: CrossCheckRow[] = mesCheck?.records

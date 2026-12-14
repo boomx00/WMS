@@ -44,7 +44,7 @@ export function SuppliersPanel({ suppliers }: { suppliers: Supplier[] }) {
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className="w-full flex items-center justify-between px-5 py-3 text-left text-sm"
+        className={`w-full flex items-center justify-between px-5 py-3 text-left text-sm ${open ? "row-open" : ""}`}
       >
         <span>
           Suppliers <span className="text-zinc-500">({suppliers.length})</span>
@@ -55,7 +55,7 @@ export function SuppliersPanel({ suppliers }: { suppliers: Supplier[] }) {
         <span className="text-zinc-500 text-xs">{open ? "▲" : "▼"}</span>
       </button>
       {open && (
-        <div className="px-5 pb-4 space-y-3">
+        <div className="row-detail px-5 pt-4 pb-4 space-y-3">
           <table className="w-full max-w-2xl text-sm">
             <thead>
               <tr className="text-zinc-500 text-left text-xs">

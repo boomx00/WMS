@@ -220,7 +220,7 @@ const labels = usePageLabels("analytics")
                   const isOpen = expandedDriverId === row.userId;
                   return (
                     <Fragment key={row.userId}>
-                      <tr className="border-t border-zinc-800 hover:bg-zinc-900/50">
+                      <tr className={`border-t border-zinc-800 hover:bg-zinc-900/50 ${isOpen ? "row-open" : ""}`}>
                         <td className="px-4 py-3 text-zinc-300">{row.username}</td>
                         <td className="px-4 py-3 text-right font-mono">
                           {row.inboundCount.toLocaleString()}
@@ -251,7 +251,7 @@ const labels = usePageLabels("analytics")
                       </tr>
 
                       {isOpen && (
-                        <tr className="border-t border-zinc-800 bg-zinc-950/50">
+                        <tr className="row-detail border-t border-zinc-800 bg-zinc-950/50">
                           <td colSpan={7} className="p-0">
                             <div className="w-full px-4 md:px-6 py-5">
                               {driverDetailLoading === row.userId && !d ? (
@@ -310,7 +310,7 @@ function CategoryCard({
     <div className="border border-zinc-800 rounded-lg bg-zinc-950/40 flex flex-col">
       <button
         onClick={() => onToggleCategory(userId, cat.category)}
-        className="w-full flex items-center justify-between p-3 text-left hover:bg-zinc-900/40 transition-colors"
+        className={`w-full flex items-center justify-between p-3 text-left hover:bg-zinc-900/40 transition-colors ${isOpen ? "row-open rounded-t-lg" : ""}`}
       >
         <div>
           <span

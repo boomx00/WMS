@@ -190,7 +190,7 @@ export default function LocationStockTable({
     <div>
       <header className="mb-8">
         <h1 className="text-2xl font-semibold">{labels.location_header}</h1>
-        <p className="text-zinc-500 text-sm mt-1">
+        <p className="text-zinc-300 text-sm mt-1">
           {labels.header_description}
         </p>
       </header>
@@ -208,14 +208,14 @@ export default function LocationStockTable({
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder={labels.search_placeholder}
-          className="flex-1 px-3 py-2 rounded-md bg-zinc-900 border border-zinc-800 text-sm focus:outline-none focus:border-amber-500"
+          className="flex-1 px-3 py-2 rounded-md bg-zinc-900 border border-zinc-500 text-sm focus:outline-none focus:border-amber-500"
         />
         {warehouses.length > 1 && (
           <select
             value={warehouseId ?? ""}
             onChange={(e) => setWarehouseId(e.target.value ? Number(e.target.value) : null)}
             aria-label={labels.warehouse_filter}
-            className="px-3 py-2 rounded-md bg-zinc-900 border border-zinc-800 text-sm text-zinc-200 focus:outline-none focus:border-amber-500"
+            className="px-3 py-2 rounded-md bg-zinc-900 border border-zinc-500 text-sm text-zinc-200 focus:outline-none focus:border-amber-500"
           >
             <option value="">{labels.all_warehouses}</option>
             {warehouses.map((w) => (
@@ -228,7 +228,7 @@ export default function LocationStockTable({
         <RefreshButton onClick={handleRefresh} loading={searching} />
       </div>
 
-      <p className="text-xs text-zinc-600 mb-3">
+      <p className="text-xs text-zinc-400 mb-3">
         {searching
           ? "Searching..."
           : isSearching
@@ -237,7 +237,7 @@ export default function LocationStockTable({
       </p>
 
       {groups.length === 0 ? (
-        <div className="border border-zinc-800 rounded-lg px-4 py-8 text-center text-zinc-600 text-sm">
+        <div className="border border-zinc-700 rounded-lg px-4 py-8 text-center text-zinc-400 text-sm">
           {isSearching ? "No matching stock." : "No stock recorded yet."}
         </div>
       ) : (
@@ -276,15 +276,15 @@ function TotalCard({
   language: ReturnType<typeof useLanguage>["language"];
 }) {
   return (
-    <div className="border border-zinc-800 rounded-lg px-4 py-3">
-      <p className="text-xs text-zinc-500 mb-1">{label}</p>
+    <div className="border border-zinc-700 rounded-lg px-4 py-3">
+      <p className="text-xs text-zinc-300 mb-1">{label}</p>
       {totals.length === 0 ? (
         <p className="text-lg font-semibold">0</p>
       ) : (
         totals.map((t) => (
           <p key={t.unit.id} className="text-lg font-semibold leading-snug">
             {formatQty(t.total)}{" "}
-            <span className="text-xs font-normal text-zinc-500">{totalUnitName(t.unit, language)}</span>
+            <span className="text-xs font-normal text-zinc-300">{totalUnitName(t.unit, language)}</span>
           </p>
         ))
       )}
@@ -309,32 +309,32 @@ function GroupSection({
   const groupTotal = groupTotalLabel(group.rows);
 
   return (
-    <div className="border border-zinc-800 rounded-lg overflow-hidden">
+    <div className="border border-zinc-700 rounded-lg overflow-hidden">
       <button
         onClick={onToggle}
         disabled={searchable}
         className={`w-full flex items-center justify-between px-4 py-3 text-left bg-zinc-900 ${
           searchable ? "cursor-default" : "hover:bg-zinc-900/70 transition-colors"
-        }`}
+        } ${open && !searchable ? "row-open" : ""}`}
       >
         <div className="flex items-center gap-2">
           {!searchable && (
-            <span className={`text-zinc-500 text-xs inline-block transition-transform ${open ? "rotate-90" : ""}`}>
+            <span className={`text-zinc-300 text-xs inline-block transition-transform ${open ? "rotate-90" : ""}`}>
               ▶
             </span>
           )}
           <span className="text-sm font-medium text-zinc-200">{group.label}</span>
-          <span className="text-xs text-zinc-600">
+          <span className="text-xs text-zinc-400">
             {group.locationCount.toLocaleString()} location(s) · {group.rows.length.toLocaleString()} SKU record(s)
           </span>
         </div>
-        <span className="text-xs font-mono text-zinc-500">{groupTotal}</span>
+        <span className="text-xs font-mono text-zinc-300">{groupTotal}</span>
       </button>
 
       {open && (
         <table className="w-full text-sm">
           <thead>
-            <tr className="bg-zinc-950/40 text-zinc-500 text-left">
+            <tr className="table-head text-left">
               <th className="px-4 py-2 font-medium">{labels.th_location}</th>
               <th className="px-4 py-2 font-medium">{labels.th_sku}</th>
               <th className="px-4 py-2 font-medium">{labels.th_product}</th>
@@ -389,24 +389,24 @@ function OutboundRow({ row }: { row: Row }) {
   return (
     <>
       <tr
-        className={`border-t border-zinc-800 hover:bg-zinc-900/50 ${isOutboundWh ? "cursor-pointer" : ""}`}
+        className={`border-t border-zinc-700 hover:bg-zinc-900/50 ${isOutboundWh ? "cursor-pointer" : ""} ${open ? "row-open" : ""}`}
         onClick={toggle}
       >
         <td className="px-4 py-3">
           {isOutboundWh && (
-            <span className={`text-zinc-500 text-xs mr-1 inline-block transition-transform ${open ? "rotate-90" : ""}`}>
+            <span className={`text-zinc-300 text-xs mr-1 inline-block transition-transform ${open ? "rotate-90" : ""}`}>
               ▶
             </span>
           )}
           <span className="font-mono text-amber-500">{row.locationCode}</span>
           {!row.hasPosition && (
-            <span className="ml-2 text-[10px] uppercase tracking-wide text-zinc-500 bg-zinc-800 px-1.5 py-0.5 rounded">
+            <span className="ml-2 text-[10px] uppercase tracking-wide text-zinc-300 bg-zinc-800 px-1.5 py-0.5 rounded">
               {row.typeName}
             </span>
           )}
         </td>
-        <td className="px-4 py-3 font-mono text-zinc-300">{row.itemSku}</td>
-        <td className="px-4 py-3 text-zinc-500">{row.itemName}</td>
+        <td className="px-4 py-3 font-mono text-zinc-100">{row.itemSku}</td>
+        <td className="px-4 py-3 text-zinc-300">{row.itemName}</td>
         <td className="px-4 py-3 text-right font-mono">
           {row.countsInPacks ? (
             <span className="text-sky-300">
@@ -415,19 +415,19 @@ function OutboundRow({ row }: { row: Row }) {
           ) : (
             <>
               {formatQty(row.quantity)}
-              {row.primaryCode && <span className="ml-1 text-[11px] text-zinc-600">{row.primaryCode}</span>}
+              {row.primaryCode && <span className="ml-1 text-[11px] text-zinc-400">{row.primaryCode}</span>}
             </>
           )}
         </td>
-        <td className="px-4 py-3 text-right text-zinc-500 text-xs">
+        <td className="px-4 py-3 text-right text-zinc-300 text-xs">
           {new Date(row.updatedAt).toLocaleString()}
         </td>
       </tr>
       {open && (
-        <tr className="border-t border-zinc-800/60 bg-zinc-950/40">
+        <tr className="row-detail border-t border-zinc-700/60 bg-zinc-950/40">
           <td colSpan={5} className="px-4 py-4">
             {loading ? (
-              <p className="text-xs text-zinc-600">Loading...</p>
+              <p className="text-xs text-zinc-400">Loading...</p>
             ) : !breakdown ? (
               <p className="text-xs text-red-400">Failed to load breakdown</p>
             ) : (
@@ -456,24 +456,24 @@ function BreakdownDetail({ breakdown: initial }: { breakdown: BreakdownResponse 
   return (
     <div className="space-y-3">
       <div className="flex gap-6 text-xs">
-        <span className="text-zinc-500">
+        <span className="text-zinc-300">
           Total: <span className="text-zinc-200 font-mono">{breakdown.totalInOutboundWh}</span>
         </span>
-        <span className="text-zinc-500">
+        <span className="text-zinc-300">
           Unmarked (ecer): <span className="text-amber-400 font-mono">{breakdown.unmarked}</span>
         </span>
       </div>
 
       {breakdown.markingEnabled === false ? (
-        <p className="text-xs text-zinc-600">Order marking is off — this stock is a shared pool any SO can ship from.</p>
+        <p className="text-xs text-zinc-400">Order marking is off — this stock is a shared pool any SO can ship from.</p>
       ) : markedBySo.length === 0 && markedByTambahan.length === 0 ? (
-        <p className="text-xs text-zinc-600">Nothing marked to any SO yet.</p>
+        <p className="text-xs text-zinc-400">Nothing marked to any SO yet.</p>
       ) : (
         <>
           {markedBySo.length > 0 && (
             <table className="w-full text-xs">
               <thead>
-                <tr className="text-zinc-500 text-left">
+                <tr className="table-head-sub text-left">
                   <th className="py-1 font-medium">SO Number</th>
                   <th className="py-1 font-medium text-right">Marked Qty</th>
                   <th className="py-1 pl-4 font-medium">Picked from</th>
@@ -499,7 +499,7 @@ function BreakdownDetail({ breakdown: initial }: { breakdown: BreakdownResponse 
           {markedByTambahan.length > 0 && (
             <table className="w-full text-xs">
               <thead>
-                <tr className="text-zinc-500 text-left">
+                <tr className="table-head-sub text-left">
                   <th className="py-1 font-medium">Tambahan</th>
                   <th className="py-1 font-medium text-right">Marked Qty</th>
                   <th className="py-1 pl-4 font-medium">Picked from</th>
@@ -567,7 +567,7 @@ function CorrectableRow({
   }
 
   return (
-    <tr className="border-t border-zinc-800/60">
+    <tr className="border-t border-zinc-700/60">
       <td className="py-1.5 font-mono text-amber-500">{soNumber}</td>
       <td className="py-1.5 text-right font-mono">
         {editing ? (
@@ -582,7 +582,7 @@ function CorrectableRow({
           quantity
         )}
       </td>
-      <td className="py-1.5 pl-4 font-mono text-zinc-500">{pickedFrom.length ? pickedFrom.join(", ") : "—"}</td>
+      <td className="py-1.5 pl-4 font-mono text-zinc-300">{pickedFrom.length ? pickedFrom.join(", ") : "—"}</td>
       <td className="py-1.5 text-right">
         {editing ? (
           <div className="flex gap-2 justify-end items-center">
@@ -590,7 +590,7 @@ function CorrectableRow({
             <button onClick={save} disabled={saving} className="text-amber-500 hover:underline">
               {saving ? "..." : "Save"}
             </button>
-            <button onClick={() => setEditing(false)} className="text-zinc-500 hover:underline">
+            <button onClick={() => setEditing(false)} className="text-zinc-300 hover:underline">
               Cancel
             </button>
           </div>
@@ -658,7 +658,7 @@ function CorrectableTambahanRow({
           quantity
         )}
       </td>
-      <td className="py-1 pl-4 font-mono text-zinc-500">{pickedFrom.length ? pickedFrom.join(", ") : "—"}</td>
+      <td className="py-1 pl-4 font-mono text-zinc-300">{pickedFrom.length ? pickedFrom.join(", ") : "—"}</td>
       <td className="py-1 text-right">
         {editing ? (
           <div className="flex gap-1 justify-end">
@@ -675,13 +675,13 @@ function CorrectableTambahanRow({
                 setValue(quantity.toString());
                 setError(null);
               }}
-              className="text-zinc-500 hover:text-zinc-300"
+              className="text-zinc-300 hover:text-zinc-300"
             >
               Cancel
             </button>
           </div>
         ) : canEdit ? (
-          <button onClick={() => setEditing(true)} className="text-zinc-500 hover:text-zinc-300">
+          <button onClick={() => setEditing(true)} className="text-zinc-300 hover:text-zinc-300">
             Edit
           </button>
         ) : null}

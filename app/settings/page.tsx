@@ -6,6 +6,8 @@ import { cleanStockOpnameCycle } from "@/lib/stockOpnameCycle";
 import { getPurposeLocations } from "@/lib/locationRules";
 import { getWarehouses } from "@/lib/warehouses";
 import { getPdaRules } from "@/lib/pdaRules";
+import { DEFAULT_ACCENT, DEFAULT_BORDER } from "@/lib/accentColor";
+import { DEFAULT_HIGHLIGHTS, cleanHighlights } from "@/lib/highlightOptions";
 import type { WarehouseDefaults } from "./DefaultLocationsSetting";
 import SettingsForm from "./SettingsForm";
 
@@ -27,6 +29,10 @@ async function getSettings() {
     ledgerStartIsDefault: !row?.ledgerStartAt,
     markingEnabled: row?.markingEnabled ?? true,
     operationsFrozen: row?.operationsFrozen ?? false,
+    adjustmentApprovalRequired: row?.adjustmentApprovalRequired ?? true,
+    accentColor: row?.accentColor ?? DEFAULT_ACCENT,
+    borderColor: row?.borderColor ?? DEFAULT_BORDER,
+    highlightOptions: cleanHighlights(row?.highlightOptions) ?? DEFAULT_HIGHLIGHTS,
     officeDayStartMinutes: row?.officeDayStartMinutes ?? DEFAULT_OFFICE_DAY_START_MINUTES,
     opnameCycle: cleanStockOpnameCycle(row?.opnameCycleType, row?.opnameCycleStartDay),
   };

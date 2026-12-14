@@ -9,6 +9,10 @@ import { getPageAccess } from "@/lib/pagePermissions";
 import { AccessProvider } from "@/lib/AccessContext";
 import { LANGUAGE_COOKIE, isLanguage } from "@/lib/language";
 import { getLabelOverrides } from "@/lib/pageLabelsServer";
+import { db } from "@/lib/db";
+import { settings } from "@/db/schema";
+import { accentCssVars, borderCssVars } from "@/lib/accentColor";
+import { highlightAttr } from "@/lib/highlightOptions";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -28,6 +32,36 @@ export const metadata: Metadata = {
   },
 };
 
+// Settings → Appearance: the accent color as CSS variables on <html>, and
+// which highlight parts are on as <html data-hl> (globals.css).
+async function getAppearance(): Promise<{ vars: Record<string, string>; highlights: string }> {
+  let accentColor: string | null = null;
+  try {
+    const [row] = await db.select({ accentColor: settings.accentColor }).from(settings).limit(1);
+    accentColor = row?.accentColor ?? null;
+  } catch {
+    // e.g. the accent_color migration hasn't run yet — keep the default.
+  }
+  let borderColor: string | null = null;
+  try {
+    const [row] = await db.select({ borderColor: settings.borderColor }).from(settings).limit(1);
+    borderColor = row?.borderColor ?? null;
+  } catch {
+    // e.g. the border_color migration hasn't run yet — keep the default.
+  }
+  let highlightOptions: string[] | null = null;
+  try {
+    const [row] = await db.select({ options: settings.highlightOptions }).from(settings).limit(1);
+    highlightOptions = row?.options ?? null;
+  } catch {
+    // e.g. the highlight_options migration hasn't run yet — keep the default.
+  }
+  return {
+    vars: { ...accentCssVars(accentColor), ...borderCssVars(borderColor) },
+    highlights: highlightAttr(highlightOptions),
+  };
+}
+
 async function getAccess() {
   const session = await getSession();
   const access = session ? await getPageAccess(session.userId) : null;
@@ -37,10 +71,11 @@ async function getAccess() {
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   // Labels don't depend on the session, so load them alongside the
   // session/permission lookups instead of after them.
-  const [{ session, access }, labelOverrides, cookieStore] = await Promise.all([
+  const [{ session, access }, labelOverrides, cookieStore, appearance] = await Promise.all([
     getAccess(),
     getLabelOverrides(),
     cookies(),
+    getAppearance(),
   ]);
 
   const cookieLang = cookieStore.get(LANGUAGE_COOKIE)?.value;
@@ -50,6 +85,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang={language}
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      style={appearance.vars as React.CSSProperties}
+      data-hl={appearance.highlights}
     >
       <body className="min-h-full bg-zinc-950 text-zinc-100">
         <LanguageProvider initialLanguage={language} overrides={labelOverrides}>

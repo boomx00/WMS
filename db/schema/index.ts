@@ -18,3 +18,5 @@ export * from "./packTransactions";
 export * from "./bulkAdjustments";
 export * from "./settings";
 export * from "./stockAdjustmentLogs";
+export * from "./adjustmentRequests";
+

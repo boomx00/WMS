@@ -158,7 +158,7 @@ export function OpnameHistoryModal({
                   const expanded = !open.has(key);
                   return (
                     <Fragment key={key}>
-                      <tr className="hover:bg-zinc-900/50">
+                      <tr className={`hover:bg-zinc-900/50 ${expanded ? "row-open" : ""}`}>
                         <td className="px-2 py-2 font-mono text-xs text-zinc-400 border-t border-zinc-800/70 whitespace-nowrap">{entry.lockedAt}</td>
                         <td className="px-2 py-2 border-t border-zinc-800/70 whitespace-nowrap">
                           <span className="font-mono text-xs text-amber-500">{entry.opnameNumber}</span>
@@ -211,7 +211,7 @@ export function OpnameHistoryModal({
                         </td>
                       </tr>
                       {expanded && (
-                        <tr>
+                        <tr className="row-detail">
                           <td colSpan={colCount} className="px-2 pb-3 pt-1 bg-zinc-900/30">
                             {entry.unaccounted !== 0 && (
                               <p className="text-xs text-amber-400 mb-2">

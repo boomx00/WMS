@@ -146,31 +146,31 @@ function BucketSection({
   return (
     <div className="mb-6">
       <h3 className="text-sm font-semibold text-zinc-200 mb-2">{columnNameFor(data, language)} {labels.th_ledger}</h3>
-      <div className="border border-zinc-800 rounded-lg overflow-x-auto">
+      <div className="border border-zinc-700 rounded-lg overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
-            <tr className="bg-zinc-900 text-zinc-500 text-left">
-              <th className="px-3 py-2 font-medium w-6"></th>
-              <th className="px-3 py-2 font-medium">{labels.when}</th>
-              <th className="px-3 py-2 font-medium">{labels.type}</th>
-              <th className="px-3 py-2 font-medium">{labels.detail}</th>
-              <th className="px-3 py-2 font-medium">{labels.by}</th>
-              <th className="px-3 py-2 font-medium text-right">Δ</th>
-              <th className="px-3 py-2 font-medium text-right">{labels.balance}</th>
+            <tr className="table-head text-left">
+              <th className="px-3 py-2 font-semibold w-6"></th>
+              <th className="px-3 py-2 font-semibold">{labels.when}</th>
+              <th className="px-3 py-2 font-semibold">{labels.type}</th>
+              <th className="px-3 py-2 font-semibold">{labels.detail}</th>
+              <th className="px-3 py-2 font-semibold">{labels.by}</th>
+              <th className="px-3 py-2 font-semibold text-right">Δ</th>
+              <th className="px-3 py-2 font-semibold text-right">{labels.balance}</th>
             </tr>
           </thead>
           <tbody>
-            <tr className="border-t border-zinc-800 bg-zinc-900/40">
-              <td className="px-3 py-2 font-mono text-xs text-zinc-500" colSpan={5}>
+            <tr className="border-t border-zinc-700 bg-zinc-900/40">
+              <td className="px-3 py-2 font-mono text-xs text-zinc-200" colSpan={5}>
                 {labels.opening_balance}
               </td>
-              <td className="px-3 py-2 text-right text-zinc-600">—</td>
+              <td className="px-3 py-2 text-right text-zinc-300">—</td>
               <td className="px-3 py-2 text-right font-mono">{data.openingBalance.toLocaleString()}</td>
             </tr>
 
             {rows.length === 0 ? (
               <tr>
-                <td colSpan={7} className="px-3 py-4 text-center text-zinc-600">
+                <td colSpan={7} className="px-3 py-4 text-center text-zinc-300">
                   {labels.no_movement}
                 </td>
               </tr>
@@ -179,15 +179,15 @@ function BucketSection({
                 if (row.kind === "single") {
                   const entry = row.entry;
                   return (
-                    <tr key={entry.id} className="border-t border-zinc-800/70">
+                    <tr key={entry.id} className="border-t border-zinc-700/70">
                       <td className="px-3 py-2"></td>
-                      <td className="px-3 py-2 font-mono text-xs text-zinc-500">{entry.createdAt}</td>
-                      <td className="px-3 py-2 text-zinc-300">{entry.type}</td>
-                      <td className="px-3 py-2 text-zinc-400">{describeEvent(entry)}</td>
-                      <td className="px-3 py-2 text-zinc-400">{entry.username}</td>
+                      <td className="px-3 py-2 font-mono text-xs text-zinc-200">{entry.createdAt}</td>
+                      <td className="px-3 py-2 text-zinc-100">{entry.type}</td>
+                      <td className="px-3 py-2 text-zinc-100">{describeEvent(entry)}</td>
+                      <td className="px-3 py-2 text-zinc-100">{entry.username}</td>
                       <td
                         className={`px-3 py-2 text-right font-mono ${
-                          entry.delta > 0 ? "text-emerald-400" : entry.delta < 0 ? "text-red-400" : "text-zinc-600"
+                          entry.delta > 0 ? "text-emerald-400" : entry.delta < 0 ? "text-red-400" : "text-zinc-300"
                         }`}
                       >
                         {entry.delta > 0 ? "+" : ""}
@@ -208,23 +208,23 @@ function BucketSection({
                       tabIndex={0}
                       aria-expanded={expanded}
                       onClick={() => onToggleGroup(row.key)}
-                      className="border-t border-zinc-800/70 hover:bg-zinc-900/50 cursor-pointer"
+                      className={`border-t border-zinc-700/70 hover:bg-zinc-900/50 cursor-pointer ${expanded ? "row-open" : ""}`}
                     >
                       <td className="px-3 py-2">
                         <span
-                          className={`text-zinc-500 text-[10px] inline-block transition-transform ${
+                          className={`text-zinc-200 text-[10px] inline-block transition-transform ${
                             expanded ? "rotate-90" : ""
                           }`}
                         >
                           ▶
                         </span>
                       </td>
-                      <td className="px-3 py-2 font-mono text-xs text-zinc-500">{row.lastCreatedAt}</td>
-                      <td className="px-3 py-2 text-zinc-300">{row.type}</td>
-                      <td className="px-3 py-2 text-zinc-400">
-                        MO {row.workOrderNumber} <span className="text-zinc-600">× {row.entries.length}</span>
+                      <td className="px-3 py-2 font-mono text-xs text-zinc-200">{row.lastCreatedAt}</td>
+                      <td className="px-3 py-2 text-zinc-100">{row.type}</td>
+                      <td className="px-3 py-2 text-zinc-100">
+                        MO {row.workOrderNumber} <span className="text-zinc-300">× {row.entries.length}</span>
                       </td>
-                      <td className="px-3 py-2 text-zinc-400">{row.entries[0].username}</td>
+                      <td className="px-3 py-2 text-zinc-100">{row.entries[0].username}</td>
                       <td className="px-3 py-2 text-right font-mono text-emerald-400">
                         +{row.totalDelta.toLocaleString()}
                       </td>
@@ -233,16 +233,16 @@ function BucketSection({
 
                     {expanded &&
                       row.entries.map((entry) => (
-                        <tr key={entry.id} className="border-t border-zinc-800/40 bg-zinc-950/60">
+                        <tr key={entry.id} className="row-detail border-t border-zinc-700/40 bg-zinc-950/60">
                           <td className="px-3 py-2"></td>
-                          <td className="px-3 py-2 pl-6 font-mono text-xs text-zinc-500">{entry.createdAt}</td>
-                          <td className="px-3 py-2 text-zinc-400 text-xs">{entry.type}</td>
-                          <td className="px-3 py-2 text-zinc-500 text-xs">MO {entry.workOrderNumber}</td>
-                          <td className="px-3 py-2 text-zinc-500 text-xs">{entry.username}</td>
+                          <td className="px-3 py-2 pl-6 font-mono text-xs text-zinc-200">{entry.createdAt}</td>
+                          <td className="px-3 py-2 text-zinc-100 text-xs">{entry.type}</td>
+                          <td className="px-3 py-2 text-zinc-200 text-xs">MO {entry.workOrderNumber}</td>
+                          <td className="px-3 py-2 text-zinc-200 text-xs">{entry.username}</td>
                           <td className="px-3 py-2 text-right font-mono text-xs text-emerald-400/80">
                             +{entry.delta.toLocaleString()}
                           </td>
-                          <td className="px-3 py-2 text-right font-mono text-xs text-zinc-400">
+                          <td className="px-3 py-2 text-right font-mono text-xs text-zinc-100">
                             {entry.runningTotal.toLocaleString()}
                           </td>
                         </tr>
@@ -252,11 +252,11 @@ function BucketSection({
               })
             )}
 
-            <tr className="border-t border-zinc-800 bg-zinc-900/40">
-              <td className="px-3 py-2 font-mono text-xs text-zinc-500" colSpan={5}>
+            <tr className="border-t border-zinc-700 bg-zinc-900/40">
+              <td className="px-3 py-2 font-mono text-xs text-zinc-200" colSpan={5}>
                 {labels.closing_balance}
               </td>
-              <td className="px-3 py-2 text-right text-zinc-600">—</td>
+              <td className="px-3 py-2 text-right text-zinc-300">—</td>
               <td className="px-3 py-2 text-right font-mono">{data.closingBalance.toLocaleString()}</td>
             </tr>
           </tbody>
@@ -382,20 +382,20 @@ export default function LedgerModal({
   return (
     <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4" onClick={onClose}>
       <div
-        className="bg-zinc-950 border border-zinc-800 rounded-lg w-[90vw] h-[90vh] flex flex-col"
+        className="bg-zinc-950 border border-zinc-700 rounded-lg w-[90vw] h-[90vh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between px-5 py-4 border-b border-zinc-800 shrink-0">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-zinc-700 shrink-0">
           <div>
             <h2 className="text-lg font-semibold">{data ? `${data.sku} — ${data.name}` : skuInput}</h2>
-            <p className="text-xs text-zinc-500 mt-0.5">
+            <p className="text-xs text-zinc-200 mt-0.5">
               {labels.ledger_description}
             </p>
           </div>
           <button
             onClick={onClose}
             aria-label="Close"
-            className="p-2 rounded-md text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/80 transition-colors"
+            className="btn-icon px-2.5 py-1.5 rounded-md"
           >
             ✕
           </button>
@@ -403,7 +403,7 @@ export default function LedgerModal({
 
         <div className="px-5 pt-4 flex flex-wrap items-end gap-3 shrink-0">
           <div>
-            <label className="block text-xs text-zinc-500 mb-1">SKU</label>
+            <label className="block text-xs text-zinc-200 mb-1">SKU</label>
             <input
               type="text"
               value={skuInput}
@@ -411,27 +411,27 @@ export default function LedgerModal({
               onKeyDown={(e) => {
                 if (e.key === "Enter") applyFilters();
               }}
-              className="px-3 py-1.5 rounded-md bg-zinc-900 border border-zinc-800 text-sm font-mono focus:outline-none focus:border-amber-500 w-36"
+              className="px-3 py-1.5 rounded-md bg-zinc-900 border border-zinc-500 text-sm font-mono focus:outline-none focus:border-amber-500 w-36"
             />
           </div>
 
           <div>
-            <label className="block text-xs text-zinc-500 mb-1">{labels.from}</label>
+            <label className="block text-xs text-zinc-200 mb-1">{labels.from}</label>
             <input
               type="date"
               value={fromInput}
               onChange={(e) => setFromInput(e.target.value)}
-              className="px-3 py-1.5 rounded-md bg-zinc-900 border border-zinc-800 text-sm focus:outline-none focus:border-amber-500"
+              className="px-3 py-1.5 rounded-md bg-zinc-900 border border-zinc-500 text-sm focus:outline-none focus:border-amber-500"
             />
           </div>
 
           <div>
-            <label className="block text-xs text-zinc-500 mb-1">{labels.to}</label>
+            <label className="block text-xs text-zinc-200 mb-1">{labels.to}</label>
             <input
               type="date"
               value={toInput}
               onChange={(e) => setToInput(e.target.value)}
-              className="px-3 py-1.5 rounded-md bg-zinc-900 border border-zinc-800 text-sm focus:outline-none focus:border-amber-500"
+              className="px-3 py-1.5 rounded-md bg-zinc-900 border border-zinc-500 text-sm focus:outline-none focus:border-amber-500"
             />
           </div>
 
@@ -445,7 +445,7 @@ export default function LedgerModal({
           {(query.from || query.to) && (
             <button
               onClick={clearDates}
-              className="px-3 py-1.5 rounded-md border border-zinc-800 text-sm text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/80 transition-colors"
+              className="btn-secondary px-3 py-1.5 rounded-md text-sm"
             >
               {labels.clear_date}
             </button>
@@ -454,19 +454,19 @@ export default function LedgerModal({
           <button
             onClick={exportXlsx}
             disabled={!data}
-            className="ml-auto px-4 py-1.5 rounded-md border border-zinc-800 text-sm text-zinc-300 hover:text-zinc-100 hover:bg-zinc-800/80 disabled:opacity-40 transition-colors"
+            className="btn-secondary ml-auto px-4 py-1.5 rounded-md text-sm font-medium"
           >
             {labels.export_excel}
           </button>
         </div>
 
         <div className="p-5 overflow-y-auto flex-1">
-          {loading && <p className="text-sm text-zinc-500">Loading...</p>}
+          {loading && <p className="text-sm text-zinc-200">Loading...</p>}
           {error && <p className="text-sm text-red-400">{error}</p>}
 
           {data && !loading && (
             <>
-              <div className="mb-4 text-sm text-zinc-400 space-y-1">
+              <div className="mb-4 text-sm text-zinc-100 space-y-1">
                 <div>
                   Showing <span className="font-mono">{data.rangeFrom}</span>
                   {data.rangeTo && (
@@ -484,7 +484,7 @@ export default function LedgerModal({
               </div>
 
               {data.columns.length === 0 && (
-                <p className="text-sm text-zinc-500 mb-6">
+                <p className="text-sm text-zinc-200 mb-6">
                   No Total Stock columns are set up — add them on Settings → Total Stock Columns.
                 </p>
               )}
@@ -502,11 +502,11 @@ export default function LedgerModal({
         </div>
 
         {data && (
-          <div className="px-5 py-3 border-t border-zinc-800 shrink-0 flex items-center justify-between bg-zinc-900/60">
-            <span className="text-sm text-zinc-400">{labels.total_stock}</span>
+          <div className="px-5 py-3 border-t border-zinc-700 shrink-0 flex items-center justify-between bg-zinc-900/60">
+            <span className="text-sm text-zinc-100">{labels.total_stock}</span>
             <span className="font-mono text-sm">
-              <span className="text-zinc-500">{data.total.openingBalance.toLocaleString()}</span>
-              <span className="text-zinc-600 mx-2">→</span>
+              <span className="text-zinc-200">{data.total.openingBalance.toLocaleString()}</span>
+              <span className="text-zinc-300 mx-2">→</span>
               <span className="text-zinc-100 font-semibold">{data.total.closingBalance.toLocaleString()}</span>
             </span>
           </div>

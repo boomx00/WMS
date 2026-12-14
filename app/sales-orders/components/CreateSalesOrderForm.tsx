@@ -96,15 +96,15 @@ export default function CreateSalesOrderForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="border border-zinc-800 rounded-lg p-5 bg-zinc-900/30 space-y-4">
+    <form onSubmit={handleSubmit} className="border border-zinc-700 rounded-lg p-5 bg-zinc-900/30 space-y-4">
       <div className="flex gap-3 flex-wrap">
         <div>
-          <label className="block text-xs text-zinc-500 mb-1">{labels.document_type}</label>
+          <label className="block text-xs text-zinc-300 mb-1">{labels.document_type}</label>
           <select
             value={salesOrderTypeId}
             onChange={(e) => setSalesOrderTypeId(e.target.value)}
             disabled={noTypes}
-            className="min-w-36 px-3 py-2 rounded-md bg-zinc-900 border border-zinc-800 text-sm font-mono focus:outline-none focus:border-amber-500 disabled:opacity-50"
+            className="min-w-36 px-3 py-2 rounded-md bg-zinc-900 border border-zinc-500 text-sm font-mono focus:outline-none focus:border-amber-500 disabled:opacity-50"
             required
           >
             <option value="">{labels.choose_document_type}</option>
@@ -116,12 +116,12 @@ export default function CreateSalesOrderForm({
           </select>
         </div>
         <div className="flex-1 min-w-48">
-          <label className="block text-xs text-zinc-500 mb-1">
+          <label className="block text-xs text-zinc-300 mb-1">
             {prefix ? labels.number_after_prefix : labels.so_number}
           </label>
-          <div className="flex rounded-md bg-zinc-900 border border-zinc-800 focus-within:border-amber-500">
+          <div className="flex rounded-md bg-zinc-900 border border-zinc-700 focus-within:border-amber-500">
             {prefix && (
-              <span className="px-3 py-2 text-sm font-mono text-zinc-400 border-r border-zinc-800 whitespace-pre select-none">
+              <span className="px-3 py-2 text-sm font-mono text-zinc-200 border-r border-zinc-700 whitespace-pre select-none">
                 {prefix}
               </span>
             )}
@@ -135,18 +135,18 @@ export default function CreateSalesOrderForm({
             />
           </div>
           {prefix && fullSoNumber && (
-            <p className="mt-1 text-[11px] text-zinc-500 font-mono">
+            <p className="mt-1 text-[11px] text-zinc-300 font-mono">
               {labels.so_number_preview.replace("{so}", fullSoNumber)}
             </p>
           )}
         </div>
         <div>
-          <label className="block text-xs text-zinc-500 mb-1">{labels.date}</label>
+          <label className="block text-xs text-zinc-300 mb-1">{labels.date}</label>
           <input
             type="date"
             value={orderDate}
             onChange={(e) => setOrderDate(e.target.value)}
-            className="px-3 py-2 rounded-md bg-zinc-900 border border-zinc-800 text-sm focus:outline-none focus:border-amber-500"
+            className="px-3 py-2 rounded-md bg-zinc-900 border border-zinc-500 text-sm focus:outline-none focus:border-amber-500"
             required
           />
         </div>
@@ -162,21 +162,21 @@ export default function CreateSalesOrderForm({
       onChange={(sku) => updateLine(i, "sku", sku)}
     />
     <label className="flex flex-col gap-1">
-      <span className="text-xs text-zinc-500">{labels.qty}</span>
+      <span className="text-xs text-zinc-300">{labels.qty}</span>
       <input
         type="number"
         min={1}
         placeholder=""
         value={line.quantity}
         onChange={(e) => updateLine(i, "quantity", e.target.value)}
-        className="w-24 px-3 py-2 rounded-md bg-zinc-900 border border-zinc-800 text-sm font-mono focus:outline-none focus:border-amber-500"
+        className="w-24 px-3 py-2 rounded-md bg-zinc-900 border border-zinc-500 text-sm font-mono focus:outline-none focus:border-amber-500"
       />
     </label>
     {lines.length > 1 && (
       <button
         type="button"
         onClick={() => removeLine(i)}
-        className="px-3 py-2 text-zinc-500 hover:text-red-400 text-sm"
+        className="px-3 py-2 text-zinc-300 hover:text-red-400 text-sm"
       >
         ✕
       </button>

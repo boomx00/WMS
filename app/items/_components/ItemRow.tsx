@@ -103,7 +103,7 @@ export function ItemRow({
   }
 
   return (
-    <tr className={`border-t border-zinc-800 hover:bg-zinc-900/50 ${selected ? "bg-amber-500/5" : ""}`}>
+    <tr className={`border-t border-zinc-800 hover:bg-zinc-900/50 ${selected ? "row-selected" : ""}`}>
       {isAdmin && (
         <td className="pl-4 py-3">
           <input

@@ -31,6 +31,20 @@ export const settings = pgTable("settings", {
   // Operations Freeze: while true, every API route that changes stock is
   // refused, for all roles, web and PDA (lib/operationsFreeze.ts).
   operationsFrozen: boolean("operations_frozen").notNull().default(false),
+  // Adjustment approval: while true, Adjust Location / Adjust Bulk from a
+  // role without "Approve adjustments" wait in System Control → Approvals
+  // instead of changing stock (lib/adjustments.ts). Approvers' own
+  // adjustments always apply straight away.
+  adjustmentApprovalRequired: boolean("adjustment_approval_required").notNull().default(true),
+  // Accent color as #rrggbb (Settings → General, lib/accentColor.ts): every
+  // amber-* class and the selected / open highlights follow it.
+  accentColor: text("accent_color").notNull().default("#f59e0b"),
+  // Border color as #rrggbb (Settings → Appearance, lib/accentColor.ts):
+  // every grey border shade is derived from it.
+  borderColor: text("border_color").notNull().default("#3f3f46"),
+  // Which highlight parts show (Settings → Appearance, lib/highlightOptions.ts):
+  // any of fill, bar, arrow, box, headtext, headfill, headline.
+  highlightOptions: text("highlight_options").array().notNull().default(sql`'{bar,headtext}'::text[]`),
   // PDA rules (Settings → PDA, lib/pdaRules.ts).
   // Which units the PDA offers for typing a quantity when picking / shipping:
   // "STORAGE" (the product's storage unit, e.g. Pallet) and / or "PRIMARY"

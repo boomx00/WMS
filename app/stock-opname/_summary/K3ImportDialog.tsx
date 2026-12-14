@@ -144,7 +144,7 @@ export function K3ImportDialog({
                 return (
                   <tr
                     key={s.opnameNumber}
-                    className={`cursor-pointer ${checked ? "bg-amber-500/10" : "hover:bg-zinc-900/60"}`}
+                    className={`cursor-pointer ${checked ? "row-selected" : "hover:bg-zinc-900/60"}`}
                     onClick={() => !busy && toggle(s.opnameNumber)}
                   >
                     <td className={td}>

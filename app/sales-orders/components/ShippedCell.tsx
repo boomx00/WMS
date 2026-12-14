@@ -86,7 +86,7 @@ export default function ShippedCell({
         className="w-20 bg-zinc-800 border border-zinc-700 rounded px-1.5 py-0.5 text-right font-mono text-xs"
       />
       {Number.isFinite(Number(value)) && Number(value) < line.shipped && (
-        <span className="text-[10px] text-zinc-500">
+        <span className="text-[10px] text-zinc-300">
           +{(line.shipped - Number(value)).toLocaleString()} to ecer
         </span>
       )}
@@ -110,7 +110,7 @@ export default function ShippedCell({
             setEditing(false);
             setError(null);
           }}
-          className="text-xs text-zinc-500 hover:underline"
+          className="text-xs text-zinc-300 hover:underline"
         >
           Cancel
         </button>

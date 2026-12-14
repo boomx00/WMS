@@ -8,6 +8,8 @@ import { DEFAULT_LEDGER_START_AT } from "@/lib/ledger";
 import { DEFAULT_OFFICE_DAY_START_MINUTES, isValidOfficeDayStart } from "@/lib/officeDay";
 import { DEFAULT_STOCK_OPNAME_CYCLE, isValidStockOpnameCycle } from "@/lib/stockOpnameCycle";
 import { cleanBasis, cleanLookupFields, cleanMaxQty, cleanUnitLevels } from "@/lib/pdaRules";
+import { DEFAULT_ACCENT, DEFAULT_BORDER, normalizeHex } from "@/lib/accentColor";
+import { DEFAULT_HIGHLIGHTS, cleanHighlights } from "@/lib/highlightOptions";
 
 const BOOLEAN_KEYS = [
   "allowDefaultCodeTransactions",
@@ -20,6 +22,7 @@ const BOOLEAN_KEYS = [
   "markingEnabled",
   "operationsFrozen",
   "pdaStrictMode",
+  "adjustmentApprovalRequired",
 ] as const;
 
 const DEFAULTS = {
@@ -37,6 +40,10 @@ const DEFAULTS = {
   opnameCycleType: DEFAULT_STOCK_OPNAME_CYCLE.type,
   opnameCycleStartDay: DEFAULT_STOCK_OPNAME_CYCLE.startDay,
   pdaStrictMode: false,
+  adjustmentApprovalRequired: true,
+  accentColor: DEFAULT_ACCENT,
+  borderColor: DEFAULT_BORDER,
+  highlightOptions: DEFAULT_HIGHLIGHTS,
 };
 
 export async function GET() {
@@ -59,6 +66,10 @@ export async function GET() {
 //         pdaMaxPickQty / pdaMaxShipQty: whole number from 1, or null for no maximum
 //         pdaMaxPickBasis / pdaMaxShipBasis: "STORAGE" | "PRIMARY"
 //         itemLookupFields: non-empty subset of ["SKU", "LEGACY_SKU", "BARCODE"]
+//       accentColor: "#rrggbb" (or "#rgb"), or null to reset to the default amber
+//       borderColor: "#rrggbb" (or "#rgb"), or null to reset to the default grey
+//       highlightOptions: array of "fill" | "bar" | "arrow" | "box" | "headtext" | "headfill" | "headline"
+//         (empty = none), or null to reset to the default
 export async function PATCH(req: Request) {
   const session = await getSession();
   if (!session) {
@@ -160,6 +171,30 @@ export async function PATCH(req: Request) {
       return NextResponse.json({ error: "Choose at least one field a product code is matched against" }, { status: 400 });
     }
     updates.itemLookupFields = fields;
+  }
+
+  if (body.accentColor !== undefined) {
+    const hex = body.accentColor === null ? DEFAULT_ACCENT : normalizeHex(body.accentColor);
+    if (!hex) {
+      return NextResponse.json({ error: "Accent color must be a hex code like #3b82f6" }, { status: 400 });
+    }
+    updates.accentColor = hex;
+  }
+
+  if (body.borderColor !== undefined) {
+    const hex = body.borderColor === null ? DEFAULT_BORDER : normalizeHex(body.borderColor);
+    if (!hex) {
+      return NextResponse.json({ error: "Border color must be a hex code like #334155" }, { status: 400 });
+    }
+    updates.borderColor = hex;
+  }
+
+  if (body.highlightOptions !== undefined) {
+    const options = body.highlightOptions === null ? DEFAULT_HIGHLIGHTS : cleanHighlights(body.highlightOptions);
+    if (!options) {
+      return NextResponse.json({ error: "highlightOptions must be a list of highlight names" }, { status: 400 });
+    }
+    updates.highlightOptions = options;
   }
 
   if (Object.keys(updates).length === 0) {

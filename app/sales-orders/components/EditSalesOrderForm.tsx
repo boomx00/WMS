@@ -94,11 +94,11 @@ export default function EditSalesOrderForm({
     <form onSubmit={handleSubmit} className="space-y-4">
       <div className="flex gap-3 flex-wrap">
         <div>
-          <label className="block text-xs text-zinc-500 mb-1">{labels.document_type}</label>
+          <label className="block text-xs text-zinc-300 mb-1">{labels.document_type}</label>
           <select
             value={salesOrderTypeId}
             onChange={(e) => setSalesOrderTypeId(e.target.value)}
-            className="min-w-36 px-3 py-2 rounded-md bg-zinc-900 border border-zinc-800 text-sm font-mono focus:outline-none focus:border-amber-500"
+            className="min-w-36 px-3 py-2 rounded-md bg-zinc-900 border border-zinc-500 text-sm font-mono focus:outline-none focus:border-amber-500"
             required
           >
             <option value="">{labels.choose_document_type}</option>
@@ -110,29 +110,29 @@ export default function EditSalesOrderForm({
           </select>
         </div>
         <div className="flex-1 min-w-48">
-          <label className="block text-xs text-zinc-500 mb-1">{labels.so_number}</label>
+          <label className="block text-xs text-zinc-300 mb-1">{labels.so_number}</label>
           <input
             type="text"
             value={soNumber}
             onChange={(e) => setSoNumber(e.target.value)}
-            className="w-full px-3 py-2 rounded-md bg-zinc-900 border border-zinc-800 text-sm font-mono focus:outline-none focus:border-amber-500"
+            className="w-full px-3 py-2 rounded-md bg-zinc-900 border border-zinc-500 text-sm font-mono focus:outline-none focus:border-amber-500"
             required
           />
         </div>
         <div>
-          <label className="block text-xs text-zinc-500 mb-1">{labels.date}</label>
+          <label className="block text-xs text-zinc-300 mb-1">{labels.date}</label>
           <input
             type="date"
             value={orderDate}
             onChange={(e) => setOrderDate(e.target.value)}
-            className="px-3 py-2 rounded-md bg-zinc-900 border border-zinc-800 text-sm focus:outline-none focus:border-amber-500"
+            className="px-3 py-2 rounded-md bg-zinc-900 border border-zinc-500 text-sm focus:outline-none focus:border-amber-500"
             required
           />
         </div>
       </div>
 
       <div>
-        <label className="block text-xs text-zinc-500 mb-2">Items</label>
+        <label className="block text-xs text-zinc-300 mb-2">Items</label>
         <div className="space-y-2">
           {lines.map((line, i) => (
             <div key={i} className="flex gap-2">
@@ -147,13 +147,13 @@ export default function EditSalesOrderForm({
                 placeholder="Qty"
                 value={line.quantity}
                 onChange={(e) => updateLine(i, "quantity", e.target.value)}
-                className="w-24 px-3 py-2 rounded-md bg-zinc-900 border border-zinc-800 text-sm font-mono focus:outline-none focus:border-amber-500"
+                className="w-24 px-3 py-2 rounded-md bg-zinc-900 border border-zinc-500 text-sm font-mono focus:outline-none focus:border-amber-500"
               />
               {lines.length > 1 && (
                 <button
                   type="button"
                   onClick={() => removeLine(i)}
-                  className="px-3 text-zinc-500 hover:text-red-400 text-sm"
+                  className="px-3 text-zinc-300 hover:text-red-400 text-sm"
                 >
                   ✕
                 </button>
@@ -181,7 +181,7 @@ export default function EditSalesOrderForm({
         <button
           type="button"
           onClick={onDone}
-          className="px-4 py-2 rounded-md border border-zinc-800 text-zinc-400 text-sm hover:bg-zinc-900 transition-colors"
+          className="btn-secondary px-4 py-2 rounded-md text-sm"
         >
           {labels.cancel}
         </button>

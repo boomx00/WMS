@@ -7,7 +7,7 @@ export default function RefreshButton({ onClick, loading }: { onClick: () => voi
       disabled={loading}
       title="Refresh"
       aria-label="Refresh"
-      className="p-2 rounded-md border border-zinc-800 text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900 transition-colors disabled:opacity-50 shrink-0"
+      className="btn-secondary p-2 rounded-md shrink-0"
     >
       <svg
         xmlns="http://www.w3.org/2000/svg"

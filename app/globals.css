@@ -2,6 +2,34 @@
 
 :root {
   color-scheme: dark;
+  /* Accent color — the root layout overrides these from Settings → General →
+     Accent color (lib/accentColor.ts). */
+  --accent: #f59e0b;
+  --accent-contrast: #09090b;
+  /* Border color (Settings → Appearance → Border color). Every grey border
+     shade in the app is derived from it — see "Borders" below. */
+  --line: #3f3f46;
+  --line-900: color-mix(in oklab, var(--line) 35%, #09090b);
+  --line-800: color-mix(in oklab, var(--line) 65%, #09090b);
+  --line-700: var(--line);
+  --line-600: color-mix(in oklab, var(--line) 88%, white);
+  --line-500: color-mix(in oklab, var(--line) 72%, white);
+}
+
+/* Every amber-* class in the app follows the accent: 500 is the accent
+   itself, lighter shades mix in white, darker ones mix in black. */
+@theme {
+  --color-amber-50: color-mix(in oklab, var(--accent) 8%, white);
+  --color-amber-100: color-mix(in oklab, var(--accent) 18%, white);
+  --color-amber-200: color-mix(in oklab, var(--accent) 35%, white);
+  --color-amber-300: color-mix(in oklab, var(--accent) 55%, white);
+  --color-amber-400: color-mix(in oklab, var(--accent) 80%, white);
+  --color-amber-500: var(--accent);
+  --color-amber-600: color-mix(in oklab, var(--accent) 85%, black);
+  --color-amber-700: color-mix(in oklab, var(--accent) 70%, black);
+  --color-amber-800: color-mix(in oklab, var(--accent) 55%, black);
+  --color-amber-900: color-mix(in oklab, var(--accent) 40%, black);
+  --color-amber-950: color-mix(in oklab, var(--accent) 25%, black);
 }
 
 @theme inline {
@@ -42,3 +70,230 @@ html[lang="zh"] {
 html[lang="zh"] body {
   font-size: calc(1rem * var(--zh-scale));
 }
+
+/* ------------------------------------------------------------------
+   Selection highlights, in the accent color. Unlayered on purpose: they
+   beat Tailwind's utilities (including hover:bg-*).
+
+   Which parts show is Settings → Appearance → Highlights
+   (lib/highlightOptions.ts). The root layout lists the ones that are on in
+   <html data-hl="bar arrow box …">:
+     fill      tint the opened row and its details
+     bar       accent bar on the left of the opened row and its details
+     arrow     the opened row's ▶ turns the accent color
+     box       outline an opened row + its sub-table as one box
+     headtext  the column headers of an opened row's details turn the accent
+     headfill  accent-tinted table headers (otherwise plain grey)
+     headline  accent line under table headers
+   ------------------------------------------------------------------ */
+
+/* Dark text on accent buttons / active tabs flips to white when the accent
+   is dark (e.g. a deep blue). */
+[class~="bg-amber-500"][class~="text-zinc-950"],
+[class~="bg-amber-400"][class~="text-zinc-950"],
+[class~="bg-amber-500"][class~="text-zinc-900"] {
+  color: var(--accent-contrast);
+}
+
+/* The page you're on, in the sidebar / mobile menu (always on). */
+.nav-current {
+  background-color: color-mix(in oklab, var(--accent) 20%, transparent);
+  color: var(--color-amber-200);
+  font-weight: 500;
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+/* A dropdown in the sidebar that holds the page you're on. */
+.nav-parent-current {
+  color: var(--color-zinc-100);
+}
+
+/* --- The row (or card header) you clicked open: .row-open
+       …and the details it shows: .row-detail ------------------------- */
+
+html[data-hl~="fill"] .row-open {
+  background-color: color-mix(in oklab, var(--accent) 16%, var(--color-zinc-950));
+  color: var(--color-zinc-100);
+}
+html[data-hl~="fill"] .row-detail {
+  background-color: color-mix(in oklab, var(--accent) 6%, var(--color-zinc-900));
+}
+html[data-hl~="fill"] tr.row-detail > td {
+  background-color: transparent;
+}
+html[data-hl~="fill"] tr.row-detail {
+  border-bottom: 1px solid color-mix(in oklab, var(--accent) 35%, transparent);
+}
+
+html[data-hl~="bar"] .row-open:not(tr),
+html[data-hl~="bar"] tr.row-open > :first-child {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+html[data-hl~="bar"] .row-detail:not(tr),
+html[data-hl~="bar"] tr.row-detail > :first-child {
+  box-shadow: inset 3px 0 0 color-mix(in oklab, var(--accent) 60%, transparent);
+}
+
+html[data-hl~="arrow"] .row-open .rotate-90 {
+  color: var(--accent);
+}
+
+/* The column headers that belong to an opened row: Total Stock's locations
+   sub-table, the table under an opened Location Stock group, and any table
+   inside an opened row's details. */
+html[data-hl~="headtext"] .table-head-connected > th,
+html[data-hl~="headtext"] .row-open + table > thead > tr > th,
+html[data-hl~="headtext"] .row-detail .table-head > th,
+html[data-hl~="headtext"] .row-detail .table-head-sub > th {
+  color: var(--accent);
+}
+
+/* A row ticked with a checkbox (bulk edit, import pickers) — always on. */
+.row-selected {
+  background-color: color-mix(in oklab, var(--accent) 12%, transparent);
+}
+tr.row-selected > :first-child,
+.row-selected:not(tr) {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+/* ------------------------------------------------------------------
+   Buttons that stay visible on the dark background.
+   ------------------------------------------------------------------ */
+
+/* Secondary action (Export, Clear, Refresh): solid light-grey button,
+   bright border, white text. */
+.btn-secondary {
+  background-color: var(--color-zinc-700);
+  border: 1px solid var(--color-zinc-400);
+  color: #ffffff;
+  font-weight: 500;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+.btn-secondary:hover:not(:disabled) {
+  background-color: var(--color-zinc-600);
+  border-color: var(--color-zinc-200);
+}
+.btn-secondary:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* A per-row action (Details, Ledger): solid accent, like the main buttons. */
+.btn-outline-accent {
+  background-color: var(--accent);
+  border: 1px solid var(--accent);
+  color: var(--accent-contrast);
+  font-weight: 600;
+  transition: background-color 0.15s;
+}
+.btn-outline-accent:hover {
+  background-color: var(--color-amber-400);
+}
+
+/* Icon-only button (✕ close). */
+.btn-icon {
+  background-color: var(--color-zinc-700);
+  border: 1px solid var(--color-zinc-400);
+  color: #ffffff;
+  transition: background-color 0.15s;
+}
+.btn-icon:hover {
+  background-color: var(--color-zinc-600);
+}
+
+/* ------------------------------------------------------------------
+   Table headers: .table-head (main tables), .table-head-sub (a smaller
+   table inside an opened row). Plain grey unless "headfill" is on; an
+   accent line under them only with "headline".
+   ------------------------------------------------------------------ */
+.table-head {
+  background-color: var(--color-zinc-800);
+  color: var(--color-zinc-50);
+}
+.table-head > th,
+.table-head-sub > th {
+  font-weight: 600;
+}
+/* No fill: inside an opened row's details the header is just its text
+   (the accent color with "headtext"). */
+.table-head-sub {
+  color: var(--color-zinc-100);
+}
+html[data-hl~="headfill"] .table-head {
+  background-color: color-mix(in oklab, var(--accent) 22%, var(--color-zinc-900));
+}
+html[data-hl~="headline"] .table-head > th {
+  border-bottom: 2px solid var(--accent);
+}
+html[data-hl~="headline"] .table-head-sub > th {
+  border-bottom: 1px solid color-mix(in oklab, var(--accent) 70%, transparent);
+}
+/* Without the line, the header sits straight on the rows. */
+html:not([data-hl~="headline"]) thead:has(> .table-head, > .table-head-sub) + tbody > tr:first-child {
+  border-top-width: 0;
+}
+
+/* ------------------------------------------------------------------
+   An opened row with a sub-table under it (Total Stock): the row
+   (.row-open.block-open), the sub-table's header (.table-head-connected)
+   and the cell holding the sub-table (.row-open-tail).
+   With "bar": the left bar runs down the whole block.
+   With "box": the block is outlined on all four sides.
+   ------------------------------------------------------------------ */
+html[data-hl~="bar"] .table-head-connected > th:first-child,
+html[data-hl~="bar"] .row-open-tail {
+  /* Faded like .row-detail's bar: the opened row itself stays full color. */
+  box-shadow: inset 3px 0 0 color-mix(in oklab, var(--accent) 60%, transparent);
+}
+
+html[data-hl~="box"] tr.block-open > td {
+  box-shadow: inset 0 2px 0 var(--accent);
+}
+html[data-hl~="box"] tr.block-open > td:first-child {
+  box-shadow: inset 3px 0 0 var(--accent), inset 0 2px 0 var(--accent);
+}
+html[data-hl~="box"] tr.block-open > td:last-child {
+  box-shadow: inset -2px 0 0 var(--accent), inset 0 2px 0 var(--accent);
+}
+html[data-hl~="box"] .table-head-connected > th:first-child {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+html[data-hl~="box"] .table-head-connected > th:last-child {
+  box-shadow: inset -2px 0 0 var(--accent);
+}
+html[data-hl~="box"] .row-open-tail {
+  box-shadow: inset 3px 0 0 var(--accent), inset -2px 0 0 var(--accent), inset 0 -2px 0 var(--accent);
+}
+
+/* ------------------------------------------------------------------
+   Borders follow Settings → Appearance → Border color (--line, set on
+   <html> by the root layout). Each grey border class is pointed at its
+   --line-* shade: 700 is the color itself, 800 / 900 darker, 600 / 500
+   lighter. Unlayered, so these win over Tailwind's own border colors.
+   A new border-zinc-* class not listed here keeps the plain grey — add it.
+   ------------------------------------------------------------------ */
+.border-zinc-900,
+.divide-zinc-900 > :not(:last-child) { border-color: var(--line-900); }
+
+.border-zinc-800 { border-color: var(--line-800); }
+.border-zinc-800\/70 { border-color: color-mix(in oklab, var(--line-800) 70%, transparent); }
+.border-zinc-800\/60 { border-color: color-mix(in oklab, var(--line-800) 60%, transparent); }
+.border-zinc-800\/50 { border-color: color-mix(in oklab, var(--line-800) 50%, transparent); }
+.border-zinc-800\/40 { border-color: color-mix(in oklab, var(--line-800) 40%, transparent); }
+.border-zinc-800\/30 { border-color: color-mix(in oklab, var(--line-800) 30%, transparent); }
+.border-l-zinc-800 { border-left-color: var(--line-800); }
+.border-t-zinc-800\/30 { border-top-color: color-mix(in oklab, var(--line-800) 30%, transparent); }
+
+.border-zinc-700 { border-color: var(--line-700); }
+.border-zinc-700\/70 { border-color: color-mix(in oklab, var(--line-700) 70%, transparent); }
+.border-zinc-700\/60 { border-color: color-mix(in oklab, var(--line-700) 60%, transparent); }
+.border-zinc-700\/40 { border-color: color-mix(in oklab, var(--line-700) 40%, transparent); }
+.border-t-zinc-700 { border-top-color: var(--line-700); }
+.border-l-zinc-700 { border-left-color: var(--line-700); }
+.border-r-zinc-700 { border-right-color: var(--line-700); }
+.border-l-zinc-700\/60 { border-left-color: color-mix(in oklab, var(--line-700) 60%, transparent); }
+
+.border-zinc-600 { border-color: var(--line-600); }
+.border-zinc-500 { border-color: var(--line-500); }
+

@@ -149,7 +149,7 @@ function SortableTh({
         }`}
       >
         {label}
-        <span className={`text-[10px] ${active ? "text-amber-500" : "text-zinc-700"}`}>
+        <span className={`text-[10px] ${active ? "text-zinc-50" : "text-zinc-400"}`}>
           {active ? (dir === "asc" ? "▲" : "▼") : "↕"}
         </span>
       </button>
@@ -290,12 +290,12 @@ export default function TotalStockTable({
     <div>
       <header className="mb-8">
         <h1 className="text-2xl font-semibold">{labels.total_stock_header}</h1>
-        <p className="text-zinc-500 text-sm mt-1">
+        <p className="text-zinc-200 text-sm mt-1">
           {labels.header_description}
         </p>
       </header>
       {warehouses.length > 0 && (
-        <nav aria-label={labels.warehouse_tabs} className="flex flex-wrap gap-1 mb-6 border border-zinc-800 rounded-lg p-1 w-fit">
+        <nav aria-label={labels.warehouse_tabs} className="flex flex-wrap gap-1 mb-6 border border-zinc-700 rounded-lg p-1 w-fit">
           {warehouses.map((w) => {
             const active = w.id === activeWarehouseId;
             return (
@@ -304,12 +304,12 @@ export default function TotalStockTable({
                 href={`/total-stock?warehouse=${w.id}`}
                 aria-current={active ? "page" : undefined}
                 className={`px-4 py-1.5 rounded-md text-sm font-medium whitespace-nowrap transition-colors ${
-                  active ? "bg-amber-500 text-zinc-950" : "text-zinc-400 hover:text-zinc-100"
+                  active ? "bg-amber-500 text-zinc-950" : "text-zinc-100 hover:text-zinc-100"
                 }`}
               >
                 {w.name}
                 {!w.isActive && (
-                  <span className={`ml-1.5 text-[10px] uppercase tracking-wide ${active ? "text-zinc-800" : "text-zinc-600"}`}>
+                  <span className={`ml-1.5 text-[10px] uppercase tracking-wide ${active ? "text-zinc-800" : "text-zinc-300"}`}>
                     {labels.warehouse_inactive}
                   </span>
                 )}
@@ -319,12 +319,12 @@ export default function TotalStockTable({
         </nav>
       )}
       <div className="grid grid-cols-2 gap-3 mb-4">
-        <div className="border border-zinc-800 rounded-lg px-4 py-3">
-          <p className="text-xs text-zinc-500 mb-1">{labels.sku_in_stock_card}</p>
+        <div className="border border-zinc-700 rounded-lg px-4 py-3">
+          <p className="text-xs text-zinc-200 mb-1">{labels.sku_in_stock_card}</p>
           <p className="text-lg font-semibold">{visible.length.toLocaleString()}</p>
         </div>
-        <div className="border border-zinc-800 rounded-lg px-4 py-3">
-          <p className="text-xs text-zinc-500 mb-1">{totalCardLabel}</p>
+        <div className="border border-zinc-700 rounded-lg px-4 py-3">
+          <p className="text-xs text-zinc-200 mb-1">{totalCardLabel}</p>
           <p className="text-lg font-semibold">
             {grandTotals.length === 0
               ? "0"
@@ -341,22 +341,22 @@ export default function TotalStockTable({
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search by SKU or product name..."
-          className="flex-1 px-3 py-2 rounded-md bg-zinc-900 border border-zinc-800 text-sm focus:outline-none focus:border-amber-500"
+          className="flex-1 px-3 py-2 rounded-md bg-zinc-900 border border-zinc-500 text-sm focus:outline-none focus:border-amber-500"
         />
         <RefreshButton onClick={handleRefresh} loading={isRefreshing} />
         <button
           onClick={exportAll}
-          className="px-4 py-2 rounded-md border border-zinc-800 text-sm text-zinc-300 hover:text-zinc-100 hover:bg-zinc-800/80 transition-colors"
+          className="btn-secondary px-4 py-2 rounded-md text-sm font-medium"
         >
           {labels.export_data}
         </button>
       </div>
 
-      <div className="border border-zinc-800 rounded-lg overflow-x-auto">
+      <div className="border border-zinc-700 rounded-lg overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
-            <tr className="bg-zinc-900 text-zinc-500 text-left">
-              <th className="px-4 py-3 font-medium w-8"></th>
+            <tr className="table-head text-left">
+              <th className="px-4 py-3 font-semibold w-8"></th>
               <SortableTh label={labels.th_sku} sortKey="sku" activeKey={sortKey} dir={sortDir} onSort={handleSort} />
               <SortableTh label={labels.th_product} sortKey="name" activeKey={sortKey} dir={sortDir} onSort={handleSort} />
               <SortableTh label={labels.th_location} sortKey="locations" activeKey={sortKey} dir={sortDir} onSort={handleSort} align="right" />
@@ -373,13 +373,13 @@ export default function TotalStockTable({
               ))}
               <SortableTh label={totalHeader} sortKey="total" activeKey={sortKey} dir={sortDir} onSort={handleSort} align="right" />
               <SortableTh label={storageHeader} sortKey="pallets" activeKey={sortKey} dir={sortDir} onSort={handleSort} align="right" />
-              <th className="px-4 py-3 font-medium text-right">{labels.th_ledger}</th>
+              <th className="px-4 py-3 font-semibold text-right">{labels.th_ledger}</th>
             </tr>
           </thead>
           <tbody>
             {visible.length === 0 ? (
               <tr>
-                <td colSpan={colCount} className="px-4 py-8 text-center text-zinc-600">
+                <td colSpan={colCount} className="px-4 py-8 text-center text-zinc-300">
                   {search.trim() ? "No SKUs match your search." : "No stock recorded."}
                 </td>
               </tr>
@@ -402,24 +402,24 @@ export default function TotalStockTable({
                           toggle(sku.itemId);
                         }
                       }}
-                      className="border-t border-zinc-800 hover:bg-zinc-900/50 cursor-pointer"
+                      className={`border-t border-zinc-700 hover:bg-zinc-900/50 cursor-pointer ${open ? "row-open" : ""}`}
                     >
                       <td className="px-4 py-3">
                         <span
-                          className={`text-zinc-500 text-xs inline-block transition-transform ${
+                          className={`text-zinc-200 text-xs inline-block transition-transform ${
                             open ? "rotate-90" : ""
                           }`}
                         >
                           ▶
                         </span>
                       </td>
-                      <td className="px-4 py-3 font-mono text-zinc-300">{sku.sku}</td>
+                      <td className="px-4 py-3 font-mono text-zinc-100">{sku.sku}</td>
                       <td className="px-4 py-3">{sku.name}</td>
-                      <td className="px-4 py-3 text-right text-zinc-400">
+                      <td className="px-4 py-3 text-right text-zinc-100">
                         {sku.locations.length.toLocaleString()}
                       </td>
                       {columns.map((c) => (
-                        <td key={c.id} className="px-4 py-3 text-right font-mono text-zinc-400 whitespace-nowrap">
+                        <td key={c.id} className="px-4 py-3 text-right font-mono text-zinc-100 whitespace-nowrap">
                           {formatCartonsPacks(totals.get(c.id) ?? 0, packs.get(c.id) ?? 0, sku.units)}
                         </td>
                       ))}
@@ -434,7 +434,7 @@ export default function TotalStockTable({
                           sku.totalQuantity.toLocaleString()
                         )}
                       </td>
-                      <td className="px-4 py-3 text-right font-mono text-zinc-400">
+                      <td className="px-4 py-3 text-right font-mono text-zinc-100">
                         {formatPallets(sku.totalQuantity, sku.palletCartonQty, sku.units)}
                       </td>
                       <td className="px-4 py-3 text-right">
@@ -443,7 +443,7 @@ export default function TotalStockTable({
                             e.stopPropagation();
                             setLedgerSku(sku.sku);
                           }}
-                          className="px-3 py-1.5 rounded-md border border-zinc-800 text-xs text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/80 transition-colors"
+                          className="btn-secondary px-3 py-1.5 rounded-md text-xs"
                         >
                           {labels.details_button}
                         </button>
@@ -451,43 +451,44 @@ export default function TotalStockTable({
                     </tr>
 
                     {open && (
-                      <tr className="bg-zinc-950/40">
-                        <td colSpan={colCount} className="pl-12 pr-4 py-3">
-                          <table className="w-full text-sm">
+                      // Details panel, laid out like Sales Orders' order details:
+                      // its own small table, inset, not lined up with the columns above.
+                      // Only as wide as its contents (w-auto), so the Ledger button
+                      // stays next to the data on wide screens instead of drifting to
+                      // the far right.
+                      <tr className="row-detail border-t border-zinc-700/60">
+                        <td colSpan={colCount} className="px-4 py-4">
+                          <table className="w-auto text-xs">
                             <thead>
-                              <tr className="text-zinc-500 text-left">
-                                <th className="py-2 pr-4 font-medium">{labels.th_location}</th>
-                                <th className="py-2 pr-4 font-medium text-right">{labels.th_quantity}</th>
-                                <th className="py-2 pr-4 font-medium text-right">{storageHeader}</th>
-                                <th className="py-2 pr-4 font-medium text-right">{labels.th_updated}</th>
-                                <th className="py-2 font-medium text-right">{labels.th_ledger}</th>
+                              <tr className="table-head-sub text-left">
+                                <th className="py-2 px-2 pr-8 font-medium min-w-[9rem]">{labels.th_location}</th>
+                                <th className="py-2 px-2 pr-8 font-medium">{labels.th_quantity}</th>
+                                <th className="py-2 px-2 pr-8 font-medium">{storageHeader}</th>
+                                <th className="py-2 px-2 pr-8 font-medium">{labels.th_updated}</th>
+                                <th className="py-2 px-2 font-medium">{labels.th_ledger}</th>
                               </tr>
                             </thead>
                             <tbody>
                               {sku.locations.map((loc) => (
-                                <tr key={loc.locationCode} className="border-t border-zinc-800/70">
-                                  <td className="py-2 pr-4 font-mono text-zinc-300">
-                                    {loc.locationCode}
-                                  </td>
-                                  <td className="py-2 pr-4 text-right font-mono">
+                                <tr key={loc.locationCode} className="border-t border-zinc-700/60">
+                                  <td className="py-1.5 px-2 pr-8 font-mono text-zinc-100">{loc.locationCode}</td>
+                                  <td className="py-1.5 px-2 pr-8 font-mono">
                                     {loc.loosePacks ? (
                                       <span className="text-sky-300">{formatCartonsPacks(loc.quantity, loc.loosePacks, sku.units)}</span>
                                     ) : (
                                       loc.quantity.toLocaleString()
                                     )}
                                   </td>
-                                  <td className="py-2 pr-4 text-right font-mono text-zinc-400">
+                                  <td className="py-1.5 px-2 pr-8 font-mono text-zinc-100">
                                     {loc.loosePacks && !loc.quantity ? "—" : formatPallets(loc.quantity, sku.palletCartonQty, sku.units)}
                                   </td>
-                                  <td className="py-2 pr-4 text-right font-mono text-xs text-zinc-500">
-                                    {loc.updatedAt}
-                                  </td>
-                                  <td className="py-2 text-right">
+                                  <td className="py-1.5 px-2 pr-8 font-mono text-zinc-200 whitespace-nowrap">{loc.updatedAt}</td>
+                                  <td className="py-1.5 px-2">
                                     <button
                                       onClick={() =>
                                         setLocationLedger({ sku: sku.sku, location: loc.locationCode })
                                       }
-                                      className="px-2 py-1 rounded-md border border-zinc-800 text-[10px] text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/80 transition-colors"
+                                      className="btn-secondary px-2.5 py-1 rounded-md text-[11px]"
                                     >
                                       {labels.th_ledger}
                                     </button>
