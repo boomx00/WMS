@@ -267,7 +267,11 @@ export const DEFAULT_LABELS = {
     missing_in_wms: "Missing In WMS",
     missing_in_mes: "Missing in MES",
      next: "Next",
-    previous: "Previous"
+    previous: "Previous",
+    mes_scan: "MES Scan",
+    mes_scanned: "Scanned",
+    mes_not_scanned: "Not Scanned",
+    mes_in_production: "In Production",
   },
   analytics:{
     page_header: "Analytics",

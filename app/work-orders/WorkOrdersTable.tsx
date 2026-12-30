@@ -62,6 +62,28 @@ type CrossCheckRow = {
   mes: MesRecord | null;
 };
 
+// Has the warehouse scanned this label in MES?
+//   STOCKIN (已完工入库) = scanned into the warehouse in MES
+//   REPORT  (已过站)     = passed the production station, not scanned yet
+// A REPORT label that WMS already inbounded is physically in the warehouse,
+// so someone forgot the MES scan ("not_scanned"). If WMS doesn't have it
+// either, it's simply still in production ("in_production").
+type MesScanState = "scanned" | "not_scanned" | "in_production" | "unknown";
+
+function getMesScanState(row: CrossCheckRow): MesScanState | null {
+  if (!row.mes) return null;
+  if (row.mes.STATUS === "STOCKIN") return "scanned";
+  if (row.mes.STATUS === "REPORT") return row.wms ? "not_scanned" : "in_production";
+  return "unknown";
+}
+
+const MES_SCAN_BADGE: Record<MesScanState, string> = {
+  scanned: "bg-emerald-950 text-emerald-300",
+  not_scanned: "bg-amber-950 text-amber-300",
+  in_production: "bg-zinc-800 text-zinc-300",
+  unknown: "bg-zinc-800 text-zinc-300",
+};
+
 function normalizeLabelForMatch(label: string): string {
   // Leading '*' is a barcode start char that may or may not be captured —
   // ignore it so "*SKU*seq*qty*MO" and "SKU*seq*qty*MO" match each other.
@@ -257,6 +279,20 @@ const labels = usePageLabels("work_orders_page")
                       const onlyWms = showMesColumn ? rows.filter((r) => r.wms && !r.mes).length : 0;
                       const onlyMes = showMesColumn ? rows.filter((r) => !r.wms && r.mes).length : 0;
 
+                      const mesScanned = rows.filter((r) => getMesScanState(r) === "scanned").length;
+                      const mesNotScanned = rows.filter((r) => getMesScanState(r) === "not_scanned").length;
+                      const mesInProduction = rows.filter((r) => getMesScanState(r) === "in_production").length;
+
+                      // A status we don't know yet shows MES's own text as-is.
+                      const mesScanText = (state: MesScanState, mes: MesRecord) =>
+                        state === "scanned"
+                          ? labels.mes_scanned
+                          : state === "not_scanned"
+                            ? labels.mes_not_scanned
+                            : state === "in_production"
+                              ? labels.mes_in_production
+                              : mes.STATUS_STR || mes.STATUS || "-";
+
                       const wmsCartonTotal = wo.totalQuantity;
                       const wmsPalletTotal = wo.totalPallets;
                       const mesCartonTotal = mesCheck?.records
@@ -276,6 +312,15 @@ const labels = usePageLabels("work_orders_page")
                                     <span className="text-amber-400">{onlyWms} {labels.only_in_wms}</span>
                                   )}
                                   {onlyMes > 0 && <span className="text-red-400">{onlyMes} {labels.only_in_mes}</span>}
+                                  <span className="border-l border-zinc-800 pl-4 text-emerald-400">
+                                    {labels.mes_scan}: {mesScanned} {labels.mes_scanned}
+                                  </span>
+                                  {mesNotScanned > 0 && (
+                                    <span className="text-amber-400">{mesNotScanned} {labels.mes_not_scanned}</span>
+                                  )}
+                                  {mesInProduction > 0 && (
+                                    <span className="text-zinc-400">{mesInProduction} {labels.mes_in_production}</span>
+                                  )}
                                 </>
                               )}
                             </div>
@@ -330,7 +375,7 @@ const labels = usePageLabels("work_orders_page")
                           )}
 
 
-                          <div className="flex">
+                          <div className="flex overflow-x-auto">
                             <table className="flex-1 text-xs">
                               <thead>
                                 <tr className="text-zinc-500 text-left">
@@ -405,10 +450,13 @@ const labels = usePageLabels("work_orders_page")
                                   <tr className="text-zinc-500 text-left">
                                     <th className="px-4 py-2 font-medium whitespace-nowrap">{labels.label_mes}</th>
                                     <th className="px-4 py-2 font-medium whitespace-nowrap">{labels.match}</th>
+                                    <th className="px-4 py-2 font-medium whitespace-nowrap">{labels.mes_scan}</th>
                                   </tr>
                                 </thead>
                                 <tbody>
-                                  {rows.map((row) => (
+                                  {rows.map((row) => {
+                                    const scanState = getMesScanState(row);
+                                    return (
                                     <tr key={row.label} className="border-t border-zinc-800/60">
                                       <td className="px-4 py-2 font-mono text-zinc-400 whitespace-nowrap">
                                         {row.mes ? row.mes.LABEL_NO : "-"}
@@ -428,8 +476,21 @@ const labels = usePageLabels("work_orders_page")
                                           </span>
                                         )}
                                       </td>
+                                      <td className="px-4 py-2 whitespace-nowrap">
+                                        {row.mes && scanState ? (
+                                          <span
+                                            title={row.mes.STATUS_STR}
+                                            className={`text-[10px] uppercase tracking-wide px-1.5 py-0.5 rounded whitespace-nowrap ${MES_SCAN_BADGE[scanState]}`}
+                                          >
+                                            {mesScanText(scanState, row.mes)}
+                                          </span>
+                                        ) : (
+                                          <span className="text-zinc-700">-</span>
+                                        )}
+                                      </td>
                                     </tr>
-                                  ))}
+                                    );
+                                  })}
                                 </tbody>
                               </table>
                             )}
