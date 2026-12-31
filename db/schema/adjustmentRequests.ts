@@ -3,13 +3,14 @@ import { relations } from "drizzle-orm";
 import { locations } from "./locations";
 import { users } from "./users";
 import { items } from "./items";
+import { pallets } from "./pallets";
 import { bulkAdjustments } from "./bulkAdjustments";
 import { stockAdjustmentLogs } from "./stockAdjustmentLogs";
 import { qty } from "./qty";
 
 // Adjustment approval (lib/adjustments.ts). While Settings → General →
-// "Adjustment approval" is on, an Adjust Location or Adjust Bulk submitted by
-// someone who can't approve adjustments (permission scan.approveAdjustments)
+// "Adjustment approval" is on, an Adjust Location, Adjust Bulk, Adjust Packs or
+// Adjust Pallet Qty submitted by someone who can't approve adjustments (permission scan.approveAdjustments)
 // doesn't touch stock: it's saved here as PENDING. Approving it writes it to
 // stock exactly like a direct adjustment (stock_adjustment_logs /
 // bulk_adjustments + ledger rows), credited to the person who requested it.
@@ -18,7 +19,12 @@ import { qty } from "./qty";
 // request time), not "set to requested": stock that moved in the meantime
 // (picks, ships) is already in the ledger and must not be undone.
 
-export const adjustmentRequestKindEnum = pgEnum("adjustment_request_kind", ["LOCATION", "BULK"]);
+export const adjustmentRequestKindEnum = pgEnum("adjustment_request_kind", [
+  "LOCATION",
+  "BULK",
+  "PACKS", // quantities are loose packs
+  "PALLET_QTY", // quantities are one pallet's own quantity
+]);
 
 export const adjustmentRequestStatusEnum = pgEnum("adjustment_request_status", [
   "PENDING",
@@ -34,7 +40,7 @@ export const adjustmentRequests = pgTable(
     requestCode: text("request_code").notNull(), // "AR-0001"
     kind: adjustmentRequestKindEnum("kind").notNull(),
     status: adjustmentRequestStatusEnum("status").notNull().default("PENDING"),
-    // Adjust Location's reason, or Adjust Bulk's description.
+    // The reason, or Adjust Bulk's description.
     note: text("note"),
     lineCount: integer("line_count").notNull().default(0),
     requestedBy: integer("requested_by")
@@ -75,15 +81,20 @@ export const adjustmentRequestLines = pgTable(
     // Adjust Location on a staging location: quantities are the unmarked
     // (ecer) stock, as in stock_adjustment_logs.
     unmarkedOnly: boolean("unmarked_only").notNull().default(false),
+    // PALLET_QTY only: which pallet. The label is kept as text so the request
+    // still reads properly if the pallet row is ever deleted.
+    palletId: integer("pallet_id").references(() => pallets.id, { onDelete: "set null" }),
+    palletLabel: text("pallet_label"),
     // Filled in on approval: what the stock actually went from / to.
     appliedPrevious: qty("applied_previous"),
     appliedNew: qty("applied_new"),
-    // LOCATION requests: the history row written on approval.
+    // LOCATION / PACKS / PALLET_QTY: the history row written on approval.
     stockAdjustmentLogId: integer("stock_adjustment_log_id").references(() => stockAdjustmentLogs.id),
   },
   (table) => [
     index("adjustment_request_lines_request_idx").on(table.requestId),
     index("adjustment_request_lines_log_idx").on(table.stockAdjustmentLogId),
+    index("adjustment_request_lines_pallet_idx").on(table.palletId),
   ]
 );
 

@@ -1,5 +1,5 @@
-// Server-only: System Control's Adjust Location and Adjust Bulk — checking a
-// line, writing it to stock, and adjustment approval (adjustment_requests).
+// Server-only: System Control's Adjust Location, Adjust Bulk, Adjust Packs
+// and Adjust Pallet Qty — checking a line, writing it to stock, and adjustment approval (adjustment_requests).
 //
 // Approval: while Settings → General → "Adjustment approval" is on, an
 // adjustment from someone without "Approve adjustments"
@@ -26,6 +26,8 @@ import {
   locationStock,
   locationStockEvents,
   locations,
+  palletEvents,
+  pallets,
   settings,
   stockAdjustmentLogs,
   users,
@@ -38,7 +40,8 @@ import { getUnclaimedQuantity } from "@/lib/unclaimedStock";
 import { getMarkedBreakdownForItem } from "@/lib/markedStock";
 import { getLocationByCode, getLocationById, isSingleSku, type LocationWithRules } from "@/lib/locationRules";
 import { getPageAccess } from "@/lib/pagePermissions";
-import { canDo } from "@/lib/pages";
+import { adjustLocationStock, adjustLoosePacks } from "@/lib/locationStock";
+import { canDo, type PageAccess } from "@/lib/pages";
 
 export class AdjustmentError extends Error {
   constructor(
@@ -76,6 +79,17 @@ export async function isAdjustmentApprovalRequired(): Promise<boolean> {
 // Checked for every client, not just web.
 export async function canApproveAdjustments(userId: number): Promise<boolean> {
   return canDo(await getPageAccess(userId), "scan.approveAdjustments");
+}
+
+// Anyone who can submit one of the adjustments that need approval — they see
+// their own requests under System Control → Approvals.
+export function canRequestAdjustments(access: PageAccess | null): boolean {
+  return (
+    canDo(access, "scan.adjustLocation") ||
+    canDo(access, "scan.adjustBulk") ||
+    canDo(access, "scan.adjustPacks") ||
+    canDo(access, "scan.correctQty")
+  );
 }
 
 // Whether this user's adjustment has to wait for approval.
@@ -296,6 +310,177 @@ export async function applyLocationAdjustment(
   };
 }
 
+// The stock helpers throw plain Errors with a readable message ("Insufficient
+// stock: …") — show those to the user. Database errors stay as they are.
+async function withStockRules<T>(run: () => Promise<T>, prefix: string): Promise<T> {
+  try {
+    return await run();
+  } catch (err) {
+    if (err instanceof Error && err.constructor === Error) {
+      throw new AdjustmentError(`${prefix}${err.message}`, 409);
+    }
+    throw err;
+  }
+}
+
+export type SingleAdjustResult = {
+  previousQuantity: number;
+  newQuantity: number;
+  delta: number;
+  logId: number;
+};
+
+// Loose packs of a SKU at a location (0 if there are none).
+export async function getLoosePacks(dbx: any, locationId: number, itemId: number): Promise<number> {
+  const [row] = await dbx
+    .select({ loosePacks: locationStock.loosePacks })
+    .from(locationStock)
+    .where(and(eq(locationStock.locationId, locationId), eq(locationStock.itemId, itemId)));
+  return row?.loosePacks ?? 0;
+}
+
+// One Adjust Packs line: loose packs, one ADJUSTMENT ledger row (quantity 0,
+// loose_packs = the change, so carton ledgers stay untouched) and
+// stock_adjustment_logs (kind PACKS, in packs). Give `setTo` (direct) or
+// `delta` (approval). Run inside a transaction.
+export async function applyPacksAdjustment(
+  tx: any,
+  input: {
+    location: LocationWithRules;
+    item: Pick<Item, "id" | "sku">;
+    setTo?: number;
+    delta?: number;
+    reason: string | null;
+    userId: number;
+  }
+): Promise<SingleAdjustResult> {
+  const { location, item } = input;
+  const previousQuantity = await getLoosePacks(tx, location.id, item.id);
+  const delta = input.setTo !== undefined ? input.setTo - previousQuantity : input.delta ?? 0;
+  if (delta === 0) {
+    throw new AdjustmentError("New packs are the same as the current packs");
+  }
+
+  await withStockRules(() => adjustLoosePacks(tx, location.id, item.id, delta), `${item.sku}: `);
+
+  const [event] = await tx
+    .insert(locationStockEvents)
+    .values({
+      type: "ADJUSTMENT",
+      itemId: item.id,
+      sourceLocationId: null,
+      destinationLocationId: location.id,
+      quantity: 0,
+      loosePacks: delta,
+      userId: input.userId,
+    })
+    .returning({ id: locationStockEvents.id });
+
+  const newQuantity = previousQuantity + delta;
+  const [log] = await tx
+    .insert(stockAdjustmentLogs)
+    .values({
+      kind: "PACKS",
+      locationId: location.id,
+      itemId: item.id,
+      previousQuantity,
+      newQuantity,
+      delta,
+      reason: input.reason || null,
+      eventId: event.id,
+      userId: input.userId,
+    })
+    .returning({ id: stockAdjustmentLogs.id });
+
+  return { previousQuantity, newQuantity, delta, logId: log.id };
+}
+
+// Pallets made by the system rather than a production inbound — their
+// "MO" isn't one, so a correction to them stays a plain ADJUSTMENT.
+const NON_PRODUCTION_WORK_ORDERS = new Set(["INITIAL-STOCK", "SHIPMENT-CORRECTION"]);
+
+// One Adjust Pallet Qty: the pallet's quantity and its own event history,
+// location_stock at the pallet's location (same change), the ledger row and
+// stock_adjustment_logs (kind PALLET_QTY). The ledger row carries the MO, so
+// the Dashboard's Production In nets the correction into that MO. Give
+// `setTo` (direct) or `delta` (approval). Run inside a transaction.
+export async function applyPalletQtyAdjustment(
+  tx: any,
+  input: { palletId: number; setTo?: number; delta?: number; reason: string | null; userId: number }
+): Promise<SingleAdjustResult & { pallet: typeof pallets.$inferSelect }> {
+  const [pallet] = await tx.select().from(pallets).where(eq(pallets.id, input.palletId)).for("update");
+  if (!pallet || pallet.status !== "ACTIVE") {
+    throw new AdjustmentError(
+      pallet ? `Pallet ${pallet.label} isn't active any more` : "This pallet no longer exists",
+      409
+    );
+  }
+
+  const delta = input.setTo !== undefined ? input.setTo - pallet.quantity : input.delta ?? 0;
+  if (delta === 0) {
+    throw new AdjustmentError("New quantity is the same as the current quantity");
+  }
+  const newQuantity = pallet.quantity + delta;
+  if (newQuantity < 0) {
+    throw new AdjustmentError(
+      `Pallet ${pallet.label} now has ${pallet.quantity}, so ${delta} would leave ${newQuantity}. Reject it and count again.`,
+      409
+    );
+  }
+
+  const [updated] = await tx
+    .update(pallets)
+    .set({ quantity: newQuantity, updatedAt: new Date() })
+    .where(eq(pallets.id, pallet.id))
+    .returning();
+
+  await tx.insert(palletEvents).values({
+    palletId: pallet.id,
+    type: "ADJUSTMENT",
+    locationId: pallet.locationId,
+    userId: input.userId,
+    quantity: delta,
+  });
+
+  // location_stock is what drives the live number.
+  await withStockRules(
+    () => adjustLocationStock(tx, pallet.locationId, pallet.itemId, delta),
+    `Pallet ${pallet.label}: `
+  );
+
+  const [event] = await tx
+    .insert(locationStockEvents)
+    .values({
+      type: "ADJUSTMENT",
+      itemId: pallet.itemId,
+      sourceLocationId: null,
+      destinationLocationId: pallet.locationId,
+      quantity: delta,
+      userId: input.userId,
+      workOrderNumber: NON_PRODUCTION_WORK_ORDERS.has(pallet.workOrderNumber) ? null : pallet.workOrderNumber,
+    })
+    .returning({ id: locationStockEvents.id });
+
+  const [log] = await tx
+    .insert(stockAdjustmentLogs)
+    .values({
+      kind: "PALLET_QTY",
+      locationId: pallet.locationId,
+      itemId: pallet.itemId,
+      palletLabel: pallet.label,
+      workOrderNumber: pallet.workOrderNumber,
+      previousQuantity: pallet.quantity,
+      newQuantity,
+      delta,
+      reason: input.reason || null,
+      eventId: event.id,
+      userId: input.userId,
+    })
+    .returning({ id: stockAdjustmentLogs.id });
+
+  return { previousQuantity: pallet.quantity, newQuantity, delta, logId: log.id, pallet: updated };
+}
+
 export type BulkLineInput = {
   location: LocationWithRules;
   item: Pick<Item, "id" | "sku">;
@@ -402,10 +587,41 @@ export type RequestLineInput = {
   requestedQuantity: number;
   delta: number;
   unmarkedOnly: boolean;
+  palletId?: number;
+  palletLabel?: string;
 };
 
+export type AdjustmentRequestKind = "LOCATION" | "BULK" | "PACKS" | "PALLET_QTY";
+
+// Adjust Packs / Adjust Pallet Qty: one pending request at a time for the
+// same packs or pallet. Each approval applies a difference, so approving the
+// same correction submitted twice would apply it twice.
+export async function assertNoPendingRequest(
+  target: { kind: "PACKS"; locationId: number; itemId: number } | { kind: "PALLET_QTY"; palletId: number }
+): Promise<void> {
+  const where: SQL[] = [eq(adjustmentRequests.status, "PENDING"), eq(adjustmentRequests.kind, target.kind)];
+  if (target.kind === "PALLET_QTY") {
+    where.push(eq(adjustmentRequestLines.palletId, target.palletId));
+  } else {
+    where.push(eq(adjustmentRequestLines.locationId, target.locationId));
+    where.push(eq(adjustmentRequestLines.itemId, target.itemId));
+  }
+  const [open] = await db
+    .select({ requestCode: adjustmentRequests.requestCode })
+    .from(adjustmentRequestLines)
+    .innerJoin(adjustmentRequests, eq(adjustmentRequests.id, adjustmentRequestLines.requestId))
+    .where(and(...where))
+    .limit(1);
+  if (open) {
+    throw new AdjustmentError(
+      `${open.requestCode} is already waiting for approval for this ${target.kind === "PACKS" ? "SKU's packs" : "pallet"} — it has to be approved, rejected or cancelled first`,
+      409
+    );
+  }
+}
+
 export async function createAdjustmentRequest(input: {
-  kind: "LOCATION" | "BULK";
+  kind: AdjustmentRequestKind;
   note: string | null;
   userId: number;
   lines: RequestLineInput[];
@@ -454,6 +670,33 @@ export async function approveAdjustmentRequest(
       .where(eq(adjustmentRequestLines.requestId, requestId))
       .orderBy(asc(adjustmentRequestLines.id));
 
+    // Credited to the requester, as if they'd applied it themselves.
+    const userId = request.requestedBy;
+
+    // The pallet decides the location and SKU, so there's nothing else to
+    // re-check: it's applied wherever the pallet is now.
+    if (request.kind === "PALLET_QTY") {
+      for (const line of lines) {
+        if (line.palletId === null) throw new AdjustmentError("This pallet no longer exists", 409);
+        const result = await applyPalletQtyAdjustment(tx, {
+          palletId: line.palletId,
+          delta: line.delta,
+          reason: request.note,
+          userId,
+        });
+        await tx
+          .update(adjustmentRequestLines)
+          .set({
+            locationId: result.pallet.locationId,
+            appliedPrevious: result.previousQuantity,
+            appliedNew: result.newQuantity,
+            stockAdjustmentLogId: result.logId,
+          })
+          .where(eq(adjustmentRequestLines.id, line.id));
+      }
+      return { requestCode: request.requestCode, adjustmentCode: null, changedLines: lines.length };
+    }
+
     const itemRows: Item[] = lines.length
       ? await tx.select().from(items).where(inArray(items.id, Array.from(new Set(lines.map((l) => l.itemId)))))
       : [];
@@ -466,6 +709,13 @@ export async function approveAdjustmentRequest(
       const location = await getLocationById(tx, line.locationId);
       const item = itemById.get(line.itemId);
       if (!location || !item) throw new AdjustmentError("A location or SKU in this request no longer exists", 409);
+      if (request.kind === "PACKS") {
+        if (!location.rules.countsInPacks) {
+          throw new AdjustmentError(`${location.code} doesn't hold loose packs any more — reject this request`, 409);
+        }
+        resolved.push({ line, location, item });
+        continue;
+      }
       if (location.rules.countsInPacks) {
         throw new AdjustmentError(`${location.code} holds loose packs now — reject this request`, 409);
       }
@@ -473,8 +723,26 @@ export async function approveAdjustmentRequest(
       resolved.push({ line, location, item });
     }
 
-    // Credited to the requester, as if they'd applied it themselves.
-    const userId = request.requestedBy;
+    if (request.kind === "PACKS") {
+      for (const { line, location, item } of resolved) {
+        const result = await applyPacksAdjustment(tx, {
+          location,
+          item,
+          delta: line.delta,
+          reason: request.note,
+          userId,
+        });
+        await tx
+          .update(adjustmentRequestLines)
+          .set({
+            appliedPrevious: result.previousQuantity,
+            appliedNew: result.newQuantity,
+            stockAdjustmentLogId: result.logId,
+          })
+          .where(eq(adjustmentRequestLines.id, line.id));
+      }
+      return { requestCode: request.requestCode, adjustmentCode: null, changedLines: resolved.length };
+    }
 
     if (request.kind === "LOCATION") {
       for (const { line, location, item } of resolved) {
@@ -556,6 +824,7 @@ export type AdjustmentRequestLineRow = {
   locationCode: string;
   itemSku: string;
   itemName: string | null;
+  palletLabel: string | null; // PALLET_QTY only
   systemQuantity: number;
   requestedQuantity: number;
   delta: number;
@@ -570,7 +839,7 @@ export type AdjustmentRequestLineRow = {
 export type AdjustmentRequestRow = {
   id: number;
   requestCode: string;
-  kind: "LOCATION" | "BULK";
+  kind: AdjustmentRequestKind;
   status: AdjustmentRequestStatus;
   note: string | null;
   lineCount: number;
@@ -583,6 +852,24 @@ export type AdjustmentRequestRow = {
   adjustmentCode: string | null;
   lines: AdjustmentRequestLineRow[];
 };
+
+// What a pending line would be applied to right now: the pallet's quantity,
+// the loose packs, or the location's stock. Null if the pallet is gone.
+async function getCurrentForLine(
+  kind: AdjustmentRequestKind,
+  line: typeof adjustmentRequestLines.$inferSelect
+): Promise<number | null> {
+  if (kind === "PALLET_QTY") {
+    if (line.palletId === null) return null;
+    const [pallet] = await db
+      .select({ quantity: pallets.quantity, status: pallets.status })
+      .from(pallets)
+      .where(eq(pallets.id, line.palletId));
+    return pallet?.status === "ACTIVE" ? pallet.quantity : null;
+  }
+  if (kind === "PACKS") return getLoosePacks(db, line.locationId, line.itemId);
+  return (await getAdjustBase(db, line.locationId, line.itemId, line.unmarkedOnly)).current;
+}
 
 export async function countPendingRequests(onlyRequestedBy?: number): Promise<number> {
   const where: SQL[] = [eq(adjustmentRequests.status, "PENDING")];
@@ -635,18 +922,17 @@ export async function listAdjustmentRequests(opts: {
   const userRows = await db.select({ id: users.id, username: users.username }).from(users).where(inArray(users.id, userIds));
   const usernameById = new Map(userRows.map((u) => [u.id, u.username]));
 
-  const statusById = new Map(page.map((r) => [r.request.id, r.request.status]));
+  const requestById = new Map(page.map((r) => [r.request.id, r.request]));
   const linesByRequest = new Map<number, AdjustmentRequestLineRow[]>();
   for (const r of lineRows) {
-    const pending = statusById.get(r.line.requestId) === "PENDING";
-    const current = pending
-      ? (await getAdjustBase(db, r.line.locationId, r.line.itemId, r.line.unmarkedOnly)).current
-      : null;
+    const request = requestById.get(r.line.requestId);
+    const current = request?.status === "PENDING" ? await getCurrentForLine(request.kind, r.line) : null;
     const list = linesByRequest.get(r.line.requestId) ?? [];
     list.push({
       locationCode: r.locationCode,
       itemSku: r.itemSku,
       itemName: r.itemName,
+      palletLabel: r.line.palletLabel,
       systemQuantity: r.line.systemQuantity,
       requestedQuantity: r.line.requestedQuantity,
       delta: r.line.delta,

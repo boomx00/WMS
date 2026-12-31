@@ -48,7 +48,6 @@ type NavItems =
   | "Permissions"
 
 type MasterItems = 
-  | "Master_Data"
   | "Item_List"
   | "Location_List"
   | "User_List"
@@ -86,7 +85,7 @@ export default function SiteNav({
   access,
 }: {
   username: string | null;
-  // null when logged out (login page) — nothing to filter then.
+  // null when logged out (login page) — the nav is hidden then.
   access: PageAccess | null;
 }) {
   const [open, setOpen] = useState(false);
@@ -125,7 +124,6 @@ export default function SiteNav({
   ]
 
   const masterItem:{key: MasterItems; label: string, href: string}[]=[
-    {key: "Master_Data", label: labels.master_data, href:""},
     {key: "Item_List", label: labels.item_list, href:"/items"},
     {key: "Location_List", label: labels.location_list, href:"/locations"},
     {key: "User_List", label: labels.user_list, href:"/users"},
@@ -133,7 +131,7 @@ export default function SiteNav({
     {key: "Permissions", label: labels.permissions, href:"/permissions"},
   ]
 
-  const canSee = (href: string) => !access || canAccessPath(href, access)
+  const canSee = (href: string) => !!access && canAccessPath(href, access)
 
   // A dropdown keeps only the children the role can open. With just one
   // left it's shown as a plain link; with none it's hidden.
@@ -163,11 +161,14 @@ export default function SiteNav({
     })
   }
 
-  const visibleAdminItems = masterItem.filter((item) => !access || canAccessPath(item.href, access))
+  const visibleAdminItems = masterItem.filter((item) => canSee(item.href))
   // Master Data holds the page you're on: its label stays bright.
   const groupHasCurrent = visibleAdminItems.some(
-    (item) => item.key !== "Master_Data" && isCurrent(pathname, item.href)
+    (item) => isCurrent(pathname, item.href)
   )
+
+  // Login page / logged out: no nav at all.
+  if (!access || pathname === "/login") return null
 
   return (
     <>
@@ -227,8 +228,7 @@ export default function SiteNav({
               onClick={() => setAdminOpen((prev) => !prev)}
               className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-sm text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/80 transition-colors ${groupHasCurrent ? "nav-parent-current" : ""}`}
             >
-              <span>  {visibleAdminItems.find((item) => item.key === "Master_Data")?.label}
-</span>
+              <span>{labels.master_data}</span>
 
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -251,7 +251,6 @@ export default function SiteNav({
             {adminOpen && (
               <div className="ml-3 mt-1 space-y-1 border-l border-zinc-800 pl-2">
                 {visibleAdminItems
-                .filter((item) => item.key !== "Master_Data")
                 .map((item) => (
                   <a
                     key={item.href}
@@ -384,7 +383,7 @@ export default function SiteNav({
                 className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-sm text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/80 transition-colors ${groupHasCurrent ? "nav-parent-current" : ""}`}
               >
                 <span>
-                    {visibleAdminItems.find((item) => item.key === "Master_Data")?.label}
+                    {labels.master_data}
                 </span>
 
                 <svg
@@ -408,7 +407,6 @@ export default function SiteNav({
               {adminOpen && (
                 <div className="ml-3 mt-1 space-y-1 border-l border-zinc-800 pl-2">
                {visibleAdminItems
-  .filter((item) => item.key !== "Master_Data")
   .map((item) => (
     <a
       key={item.href}

@@ -70,6 +70,10 @@ export function AdjustPacksForm() {
     e.preventDefault();
     setError(null);
     setSuccess(null);
+    if (!reason.trim()) {
+      setError(labels.reason_missing);
+      return;
+    }
     setLoading(true);
 
     const res = await fetch("/api/location-stock/adjust-packs", {
@@ -91,8 +95,11 @@ export function AdjustPacksForm() {
     }
 
     const sign = data.delta > 0 ? "+" : "";
+    const change = `${data.itemSku} at ${data.locationCode}: ${data.previousPacks} pk → ${data.newPacks} pk (${sign}${data.delta})`;
     setSuccess(
-      `Adjusted ${data.itemSku} at ${data.locationCode}: ${data.previousPacks} pk → ${data.newPacks} pk (${sign}${data.delta})`
+      data.pending
+        ? `${labels.sent_for_approval} ${data.requestCode} — ${change}. ${labels.stock_changes_after_approval}`
+        : `Adjusted ${change}`
     );
     setNewPacks("");
     setReason("");
@@ -160,9 +167,12 @@ export function AdjustPacksForm() {
         </div>
 
         <div>
-          <label className="block text-xs text-zinc-500 mb-1">{labels.reason}</label>
+          <label className="block text-xs text-zinc-500 mb-1">
+            {labels.reason_required} <span className="text-red-400">*</span>
+          </label>
           <input
             type="text"
+            required
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             placeholder="e.g. Physical recount, data entry error"
@@ -172,7 +182,7 @@ export function AdjustPacksForm() {
 
         <button
           type="submit"
-          disabled={loading || !locationCode || !sku || newPacks === ""}
+          disabled={loading || !locationCode || !sku || newPacks === "" || !reason.trim()}
           className="px-4 py-2 rounded-md bg-amber-500 text-zinc-950 text-sm font-medium hover:bg-amber-400 disabled:opacity-50 transition-colors"
         >
           {loading ? "Adjusting..." : labels.apply_adjustment}

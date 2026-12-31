@@ -1,33 +1,36 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { pallets, palletEvents, locationStockEvents, stockAdjustmentLogs } from "@/db/schema";
+import { pallets } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
 import { getSession } from "@/lib/auth";
 import { denyUnlessAllowed } from "@/lib/pagePermissions";
 import { normalizeLabel } from "@/lib/labelNormalize";
-import { adjustLocationStock } from "@/lib/locationStock";
+import {
+  adjustmentErrorResponse,
+  applyPalletQtyAdjustment,
+  assertNoPendingRequest,
+  createAdjustmentRequest,
+  needsApproval,
+} from "@/lib/adjustments";
 
-function sanitize(input: string): string {
-  return input.replace(/\0/g, "").trim();
+function sanitize(input: unknown): string {
+  return String(input ?? "").replace(/\0/g, "").trim();
 }
 
-// Pallets made by the system rather than a production inbound — their
-// "MO" isn't one, so a correction to them stays a plain ADJUSTMENT.
-const NON_PRODUCTION_WORK_ORDERS = new Set(["INITIAL-STOCK", "SHIPMENT-CORRECTION"]);
-
 // PATCH /api/pallets/correct-quantity
-// body: { label, newQuantity, reason? }
+// body: { label, newQuantity, reason } — reason is required.
 //
 // Corrects a specific, individually-tracked pallet's recorded quantity —
 // for fixing a mistaken entry made during Inbound. Keeps location_stock in
-// sync by applying the same delta, and logs the correction in both the
-// pallet's own event history and the v2 location event log.
+// sync by applying the same delta, and logs the correction in the pallet's
+// own event history, the v2 location event log (with the pallet's MO, so the
+// Dashboard's Production In nets it into that MO) and stock_adjustment_logs
+// (the history list under System Control → Adjust Pallet Qty). All of that
+// is applyPalletQtyAdjustment in lib/adjustments.ts.
 //
-// The ledger ADJUSTMENT row carries the pallet's MO number, so the
-// Dashboard's Production In nets the correction into that MO (e.g. an MO
-// inbounded as 1,170 and corrected by −7 shows 1,163). It is also written
-// to stock_adjustment_logs (kind PALLET_QTY) — the history list under
-// System Control → Adjust Pallet Qty.
+// Approval (lib/adjustments.ts): if this user's adjustments need approval,
+// nothing changes yet — it's saved as a PENDING request and the response is
+// 202 { pending: true, requestCode, ... }.
 export async function PATCH(req: NextRequest) {
   const session = await getSession();
   if (!session) {
@@ -38,15 +41,20 @@ export async function PATCH(req: NextRequest) {
   if (denied) return denied;
 
   const body = await req.json();
-  const rawLabel = sanitize(body.label ?? "");
-  const reason = sanitize(body.reason ?? "");
-  const { newQuantity } = body;
+  const rawLabel = sanitize(body.label);
+  const reason = sanitize(body.reason);
+  const hasQuantity = body.newQuantity !== undefined && body.newQuantity !== null && body.newQuantity !== "";
+  const newQuantity = Number(body.newQuantity);
 
-  if (!rawLabel || newQuantity === undefined || newQuantity < 0) {
+  // Pallet quantities are whole numbers.
+  if (!rawLabel || !hasQuantity || !Number.isInteger(newQuantity) || newQuantity < 0) {
     return NextResponse.json(
-      { error: "label and a non-negative newQuantity are required" },
+      { error: "A label and a whole quantity (0 or more) are required" },
       { status: 400 }
     );
+  }
+  if (!reason) {
+    return NextResponse.json({ error: "A reason is required" }, { status: 400 });
   }
 
   const label = await normalizeLabel(db, rawLabel);
@@ -63,68 +71,58 @@ export async function PATCH(req: NextRequest) {
     );
   }
 
-  const delta = newQuantity - pallet.quantity;
+  try {
+    if (await needsApproval(session.userId)) {
+      const delta = newQuantity - pallet.quantity;
+      if (delta === 0) {
+        return NextResponse.json({ error: "New quantity is the same as the current quantity" }, { status: 400 });
+      }
+      await assertNoPendingRequest({ kind: "PALLET_QTY", palletId: pallet.id });
 
-  if (delta === 0) {
-    return NextResponse.json({ error: "New quantity is the same as the current quantity" }, { status: 400 });
-  }
-
-  const workOrderNumber = NON_PRODUCTION_WORK_ORDERS.has(pallet.workOrderNumber) ? null : pallet.workOrderNumber;
-
-  const result = await db.transaction(async (tx) => {
-    const [updatedPallet] = await tx
-      .update(pallets)
-      .set({ quantity: newQuantity, updatedAt: new Date() })
-      .where(eq(pallets.id, pallet.id))
-      .returning();
-
-    // Keep the pallet's own event history in sync.
-    await tx.insert(palletEvents).values({
-      palletId: updatedPallet.id,
-      type: "ADJUSTMENT",
-      locationId: pallet.locationId,
-      userId: session.userId,
-      quantity: delta,
-    });
-
-    // Keep the v2 aggregate in sync — this is what actually drives
-    // location_stock's live number.
-    await adjustLocationStock(tx, pallet.locationId, pallet.itemId, delta);
-
-    const [event] = await tx
-      .insert(locationStockEvents)
-      .values({
-        type: "ADJUSTMENT",
-        itemId: pallet.itemId,
-        sourceLocationId: null,
-        destinationLocationId: pallet.locationId,
-        quantity: delta,
+      const request = await createAdjustmentRequest({
+        kind: "PALLET_QTY",
+        note: reason,
         userId: session.userId,
-        workOrderNumber,
-      })
-      .returning({ id: locationStockEvents.id });
+        lines: [
+          {
+            locationId: pallet.locationId,
+            itemId: pallet.itemId,
+            systemQuantity: pallet.quantity,
+            requestedQuantity: newQuantity,
+            delta,
+            unmarkedOnly: false,
+            palletId: pallet.id,
+            palletLabel: pallet.label,
+          },
+        ],
+      });
 
-    await tx.insert(stockAdjustmentLogs).values({
-      kind: "PALLET_QTY",
-      locationId: pallet.locationId,
-      itemId: pallet.itemId,
-      palletLabel: pallet.label,
-      workOrderNumber: pallet.workOrderNumber,
-      previousQuantity: pallet.quantity,
-      newQuantity: Number(newQuantity),
-      delta,
-      reason: reason || null,
-      eventId: event.id,
-      userId: session.userId,
+      return NextResponse.json(
+        {
+          pending: true,
+          requestCode: request.requestCode,
+          label: pallet.label,
+          previousQuantity: pallet.quantity,
+          quantity: newQuantity,
+          delta,
+          reason,
+        },
+        { status: 202 }
+      );
+    }
+
+    const result = await db.transaction((tx) =>
+      applyPalletQtyAdjustment(tx, { palletId: pallet.id, setTo: newQuantity, reason, userId: session.userId })
+    );
+
+    return NextResponse.json({
+      ...result.pallet,
+      pending: false,
+      previousQuantity: result.previousQuantity,
+      delta: result.delta,
+      reason,
     });
-
-    return updatedPallet;
-  });
-
-  return NextResponse.json({
-    ...result,
-    previousQuantity: pallet.quantity,
-    delta,
-    reason: reason || undefined,
-  });
+  } catch (err) {
+    return adjustmentErrorResponse(err);
+  }
 }

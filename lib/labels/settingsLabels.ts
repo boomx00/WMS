@@ -92,7 +92,7 @@ export const HIGHLIGHT_LABELS = {
 export const ADJUSTMENT_APPROVAL_LABELS = {
   adjustment_approval: "Adjustment approval",
   adjustment_approval_description:
-    "Adjust Location and Adjust Bulk from roles without “Approve adjustments” wait in System Control → Approvals until approved. Manager always approves; tick other roles on Permissions. Approvers' own adjustments apply straight away.",
+    "Adjust, Bulk Adjust, Adjust Packs and Adjust Pallet Qty from roles without “Approve adjustments” wait in System Control → Approvals until approved. Manager always approves; tick other roles on Permissions. Approvers' own adjustments apply straight away.",
   adjustment_approval_failed: "Failed to save",
 };
 

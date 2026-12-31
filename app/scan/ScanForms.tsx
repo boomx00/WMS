@@ -30,17 +30,18 @@ export default function ScanForms() {
   const labels = usePageLabels("scan", FALLBACK_LABELS)
   const can = useCan();
   const canApprove = can("scan.approveAdjustments");
-  const canRequest = can("scan.adjustLocation") || can("scan.adjustBulk");
+  const canRequest = 
+    can("scan.adjustLocation") || can("scan.adjustBulk") || can("scan.adjustPacks") || can("scan.correctQty");
   // Each tab is its own permission on /permissions (see lib/pages.ts).
-  // Approvals: approvers see every request; Adjust / Bulk Adjust users see
-  // their own.
+  // Approvals: approvers see every request; anyone else with an Adjust tab
+  // sees only their own, so for them it's called "My Requests".
   const allTabs: { key: Tab; label: string; show: boolean }[] = [
     { key: "INBOUND", label: labels.th_inbound, show: can("scan.inbound") },
     { key: "ADJUST_LOCATION", label: labels.th_adjust, show: can("scan.adjustLocation") },
     { key: "ADJUST_BULK", label: labels.th_adjust_bulk, show: can("scan.adjustBulk") },
     { key: "ADJUST_PACKS", label: labels.th_adjust_packs, show: can("scan.adjustPacks") },
     { key: "ADJUST_PALLET_QTY", label: labels.th_correct, show: can("scan.correctQty") },
-    { key: "APPROVALS", label: labels.th_approvals, show: canApprove || canRequest },
+    { key: "APPROVALS", label: canApprove ? labels.th_approvals : labels.th_my_requests, show: canApprove || canRequest },
     // { key: "CHECK_SO", label: labels.th_check_so },
   ];
   const tabs = allTabs.filter((t) => t.show);

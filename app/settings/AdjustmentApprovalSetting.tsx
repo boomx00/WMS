@@ -6,7 +6,7 @@ import { ADJUSTMENT_APPROVAL_LABELS } from "@/lib/labels/settingsLabels";
 export { ADJUSTMENT_APPROVAL_LABELS };
 
 // Settings → General → Adjustment approval (lib/adjustments.ts). While on,
-// Adjust Location / Adjust Bulk from a role without "Approve adjustments"
+// any System Control adjustment from a role without "Approve adjustments"
 // waits in System Control → Approvals. Who can approve is set on /permissions.
 export default function AdjustmentApprovalSetting({ initial, readOnly }: { initial: boolean; readOnly: boolean }) {
   const labels = usePageLabels("settings_page", ADJUSTMENT_APPROVAL_LABELS);

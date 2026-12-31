@@ -3,7 +3,8 @@
 import { Fragment, useState } from "react";
 
 type Role = { id: number; name: string; isSuper: boolean };
-type Page = { path: string; label: string };
+// `group`: the navbar dropdown it's in (e.g. Master Data), listed under a parent row.
+type Page = { path: string; label: string; group: string | null };
 type Action = {
   key: string;
   page: string;
@@ -138,6 +139,19 @@ export default function PermissionsClient({
     );
   }
 
+  // Parent row (e.g. Master Data): tick every page in the group, or untick
+  // them all if they're all on. It isn't saved itself — it only reflects its
+  // pages. Their actions (↳) are left as they are.
+  function toggleGroup(roleId: number, groupPages: Page[]) {
+    const isOn = (p: Page) => granted.has(pageId(roleId, p.path));
+    const allOn = groupPages.every(isOn);
+    apply(
+      groupPages
+        .filter((p) => isOn(p) === allOn)
+        .map((p) => ({ roleId, pagePath: p.path, allowed: !allOn }))
+    );
+  }
+
   if (editableRoles.length === 0) {
     return (
       <div className="border border-zinc-700 rounded-lg p-8 text-center text-sm text-zinc-300">
@@ -220,13 +234,48 @@ export default function PermissionsClient({
 
           {tab === "web" ? (
             <tbody>
-              {pages.map((page) => {
+              {pages.map((page, pageIndex) => {
                 const pageActions = actions.filter((a) => a.page === page.path);
+                const startsGroup = page.group !== null && page.group !== pages[pageIndex - 1]?.group;
+                const groupPages = startsGroup ? pages.filter((p) => p.group === page.group) : [];
                 return (
                   <Fragment key={page.path}>
+                    {startsGroup && (
+                      <tr className="border-t border-zinc-700 hover:bg-zinc-900/50">
+                        <td className="px-4 py-3 sticky left-0 z-10 bg-zinc-950">
+                          <div>{page.group}</div>
+                          <div className="text-xs text-zinc-400">{groupPages.map((p) => p.label).join(", ")}</div>
+                        </td>
+                        {superRoles.map((r) => (
+                          <td key={r.id} className="px-4 py-3 text-center text-xs text-zinc-400">
+                            always
+                          </td>
+                        ))}
+                        {editableRoles.map((r) => {
+                          const on = groupPages.filter((p) => granted.has(pageId(r.id, p.path))).length;
+                          const all = on === groupPages.length;
+                          return (
+                            <td key={r.id} className="px-4 py-3 text-center">
+                              <input
+                                type="checkbox"
+                                checked={all}
+                                // Some but not all pages on: shown as a dash.
+                                ref={(el) => {
+                                  if (el) el.indeterminate = on > 0 && !all;
+                                }}
+                                disabled={groupPages.some((p) => pending.has(pageId(r.id, p.path)))}
+                                onChange={() => toggleGroup(r.id, groupPages)}
+                                aria-label={`${r.name} can open every ${page.group} page`}
+                                className="w-4 h-4 accent-amber-500 cursor-pointer disabled:opacity-40"
+                              />
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    )}
                     <tr className="border-t border-zinc-700 hover:bg-zinc-900/50">
-                      <td className="px-4 py-3 sticky left-0 z-10 bg-zinc-950">
-                        <div>{page.label}</div>
+                      <td className={`${page.group ? "pl-10 pr-4" : "px-4"} py-3 sticky left-0 z-10 bg-zinc-950`}>
+                        <div>{page.group ? `↳ ${page.label}` : page.label}</div>
                         <div className="text-xs text-zinc-400 font-mono">{page.path}</div>
                       </td>
                       {superRoles.map((r) => (
@@ -267,7 +316,7 @@ export default function PermissionsClient({
                         </tr>
                       )}
                       <tr className="border-t border-zinc-700/50 bg-zinc-900/20">
-                        <td className={`${action.group ? "pl-16" : "pl-10"} pr-4 py-2 sticky left-0 z-10 bg-zinc-950`}>
+                        <td className={`${action.group || page.group ? "pl-16" : "pl-10"} pr-4 py-2 sticky left-0 z-10 bg-zinc-950`}>
                           <div className="text-zinc-100 text-xs">↳ {action.group ? action.short ?? action.label : action.label}</div>
                           {action.hint && <div className="text-[11px] text-zinc-400">{action.hint}</div>}
                         </td>

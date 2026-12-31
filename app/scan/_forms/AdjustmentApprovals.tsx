@@ -6,8 +6,8 @@ import { usePageLabels } from "@/lib/hooks/usePageLabels";
 import type { AdjustmentRequestRow, AdjustmentRequestStatus } from "@/lib/adjustments";
 import { ADJUSTMENT_APPROVALS_LABELS as FALLBACK_LABELS } from "@/lib/labels/scanLabels";
 
-// System Control → Approvals: Adjust Location / Adjust Bulk requests waiting
-// for approval (app/api/adjustment-requests, lib/adjustments.ts). Approvers
+// System Control → Approvals: Adjust Location / Adjust Bulk / Adjust Packs /
+// Adjust Pallet Qty requests waiting for approval (app/api/adjustment-requests, lib/adjustments.ts). Approvers
 // see everyone's and can approve / reject; anyone else sees their own and can
 // cancel a pending one. `onChanged` lets the tab bar refresh its badge.
 const STATUS_TABS: { key: AdjustmentRequestStatus | "ALL"; label: keyof typeof FALLBACK_LABELS }[] = [
@@ -25,6 +25,13 @@ const STATUS_STYLE: Record<AdjustmentRequestStatus, string> = {
   CANCELLED: "bg-zinc-800 text-zinc-400",
 };
 
+const KIND_LABEL: Record<AdjustmentRequestRow["kind"], keyof typeof FALLBACK_LABELS> = {
+  LOCATION: "kind_location",
+  BULK: "kind_bulk",
+  PACKS: "kind_packs",
+  PALLET_QTY: "kind_pallet_qty",
+};
+
 const PAGE = 50;
 
 function fmtTime(iso: string | null) {
@@ -39,12 +46,13 @@ function fmtTime(iso: string | null) {
   });
 }
 
-function fmtQty(n: number | null) {
-  return n === null ? "—" : n.toLocaleString();
+// `unit` is " pk" for Adjust Packs requests, "" otherwise.
+function fmtQty(n: number | null, unit: string) {
+  return n === null ? "—" : `${n.toLocaleString()}${unit}`;
 }
 
-function fmtDelta(n: number) {
-  return `${n > 0 ? "+" : ""}${n.toLocaleString()}`;
+function fmtDelta(n: number, unit: string) {
+  return `${n > 0 ? "+" : ""}${n.toLocaleString()}${unit}`;
 }
 
 type ListResponse = {
@@ -189,6 +197,7 @@ export function AdjustmentApprovals({ onChanged }: { onChanged?: (pendingCount: 
               <tbody>
                 {rows.map((r) => {
                   const open = expandedId === r.id;
+                  const unit = r.kind === "PACKS" ? " pk" : "";
                   const isPending = r.status === "PENDING";
                   const canApprove = !!data?.canApprove && isPending;
                   const canCancel = isPending && r.requestedBy === data?.userId;
@@ -209,7 +218,7 @@ export function AdjustmentApprovals({ onChanged }: { onChanged?: (pendingCount: 
                           )}
                         </td>
                         <td className="py-2 px-4 text-zinc-400">
-                          {r.kind === "BULK" ? labels.kind_bulk : labels.kind_location}
+                          {labels[KIND_LABEL[r.kind]]}
                         </td>
                         <td className="py-2 px-4 text-zinc-300 max-w-xs truncate" title={r.note ?? undefined}>
                           {r.note || "—"}
@@ -278,19 +287,22 @@ export function AdjustmentApprovals({ onChanged }: { onChanged?: (pendingCount: 
                                             {labels.ecer}
                                           </span>
                                         )}
+                                        {l.palletLabel && (
+                                          <div className="text-[11px] text-zinc-500">{l.palletLabel}</div>
+                                        )}
                                       </td>
                                       <td className="py-1.5 pr-4 font-mono text-zinc-300">{l.itemSku}</td>
                                       <td className="py-1.5 pr-4 text-zinc-500">{l.itemName ?? "—"}</td>
                                       <td className="py-1.5 pr-4 text-right font-mono text-zinc-400">
-                                        {fmtQty(l.systemQuantity)}
+                                        {fmtQty(l.systemQuantity, unit)}
                                       </td>
                                       <td className="py-1.5 pr-4 text-right font-mono text-zinc-300">
-                                        {fmtQty(l.requestedQuantity)}
+                                        {fmtQty(l.requestedQuantity, unit)}
                                       </td>
                                       <td
                                         className={`py-1.5 pr-4 text-right font-mono ${l.delta > 0 ? "text-amber-400" : "text-red-400"}`}
                                       >
-                                        {fmtDelta(l.delta)}
+                                        {fmtDelta(l.delta, unit)}
                                       </td>
                                       {isPending ? (
                                         <>
@@ -299,20 +311,20 @@ export function AdjustmentApprovals({ onChanged }: { onChanged?: (pendingCount: 
                                             className={`py-1.5 pr-4 text-right font-mono ${changed ? "text-amber-300" : "text-zinc-400"}`}
                                           >
                                             {changed && "⚠ "}
-                                            {fmtQty(l.currentQuantity)}
+                                            {fmtQty(l.currentQuantity, unit)}
                                           </td>
                                           <td
                                             title={negative ? labels.would_go_negative : undefined}
                                             className={`py-1.5 pr-4 text-right font-mono ${negative ? "text-red-400" : "text-zinc-200"}`}
                                           >
-                                            {fmtQty(l.afterApproval)}
+                                            {fmtQty(l.afterApproval, unit)}
                                           </td>
                                         </>
                                       ) : (
                                         <td className="py-1.5 pr-4 text-right font-mono text-zinc-400">
                                           {l.appliedPrevious === null
                                             ? "—"
-                                            : `${fmtQty(l.appliedPrevious)} → ${fmtQty(l.appliedNew)}`}
+                                            : `${fmtQty(l.appliedPrevious, unit)} → ${fmtQty(l.appliedNew, unit)}`}
                                         </td>
                                       )}
                                     </tr>

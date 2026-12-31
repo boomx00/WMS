@@ -34,7 +34,7 @@ export default async function PermissionsPage() {
 
       <PermissionsClient
         roles={roleRows.map((r) => ({ id: r.id, name: r.name, isSuper: isSuperRoleName(r.name) }))}
-        pages={GRANTABLE_PAGES.map((p) => ({ path: p.path, label: p.label }))}
+        pages={GRANTABLE_PAGES.map((p) => ({ path: p.path, label: p.label, group: p.group ?? null }))}
         actions={APP_ACTIONS.map((a) => ({
           key: a.key,
           page: a.page,

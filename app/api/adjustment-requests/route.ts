@@ -3,6 +3,7 @@ import { getSession } from "@/lib/auth";
 import { getPageAccess } from "@/lib/pagePermissions";
 import { canDo } from "@/lib/pages";
 import {
+  canRequestAdjustments,
   countPendingRequests,
   listAdjustmentRequests,
   type AdjustmentRequestStatus,
@@ -11,8 +12,8 @@ import {
 // GET /api/adjustment-requests?status=PENDING|APPROVED|REJECTED|CANCELLED|ALL&limit=
 //   → { rows, hasMore, pendingCount, canApprove, userId }
 // System Control → Approvals. Approvers (Manager, or "Approve adjustments" on
-// /permissions) see everyone's requests; anyone else with the Adjust or Bulk
-// Adjust tab sees only their own. pendingCount is the tab's badge.
+// /permissions) see everyone's requests; anyone else with an Adjust tab
+// (Adjust, Bulk Adjust, Adjust Packs, Adjust Pallet Qty) sees only their own. pendingCount is the tab's badge.
 
 const STATUSES = new Set<AdjustmentRequestStatus>(["PENDING", "APPROVED", "REJECTED", "CANCELLED"]);
 const DEFAULT_LIMIT = 50;
@@ -26,7 +27,7 @@ export async function GET(req: NextRequest) {
 
   const access = await getPageAccess(session.userId);
   const canApprove = canDo(access, "scan.approveAdjustments");
-  const canRequest = canDo(access, "scan.adjustLocation") || canDo(access, "scan.adjustBulk");
+  const canRequest = canRequestAdjustments(access);
   if (!canApprove && !canRequest) {
     return NextResponse.json({ error: "Your role doesn't have permission for: Approve adjustments" }, { status: 403 });
   }

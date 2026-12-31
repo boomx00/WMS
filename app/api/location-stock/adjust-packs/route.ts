@@ -1,11 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { items, locations, locationStock, locationStockEvents, locationTypes, stockAdjustmentLogs } from "@/db/schema";
+import { items, locations, locationStock, locationTypes } from "@/db/schema";
 import { and, eq } from "drizzle-orm";
 import { getSession } from "@/lib/auth";
 import { denyUnlessAllowed } from "@/lib/pagePermissions";
 import { getLocationByCode } from "@/lib/locationRules";
-import { adjustLoosePacks } from "@/lib/locationStock";
+import {
+  adjustmentErrorResponse,
+  applyPacksAdjustment,
+  assertNoPendingRequest,
+  createAdjustmentRequest,
+  getLoosePacks,
+  needsApproval,
+} from "@/lib/adjustments";
 
 // System Control → Adjust Packs: set the loose packs of a SKU at a packs
 // location ("Counted in loose packs" type) directly — for count
@@ -65,7 +72,11 @@ export async function GET(req: NextRequest) {
 }
 
 // PATCH /api/location-stock/adjust-packs
-// body: { locationCode, itemSku, newPacks, reason? }
+// body: { locationCode, itemSku, newPacks, reason } — reason is required.
+//
+// Approval (lib/adjustments.ts): if this user's adjustments need approval,
+// nothing changes yet — it's saved as a PENDING request and the response is
+// 202 { pending: true, requestCode, ... }.
 export async function PATCH(req: NextRequest) {
   const session = await getSession();
   if (!session) {
@@ -88,6 +99,10 @@ export async function PATCH(req: NextRequest) {
     );
   }
 
+  if (!reason) {
+    return NextResponse.json({ error: "A reason is required" }, { status: 400 });
+  }
+
   const location = await getLocationByCode(db, locationCode);
   if (!location) {
     return NextResponse.json({ error: "Unknown location code" }, { status: 404 });
@@ -105,57 +120,59 @@ export async function PATCH(req: NextRequest) {
   }
 
   try {
-    const result = await db.transaction(async (tx) => {
-      const [existing] = await tx
-        .select({ loosePacks: locationStock.loosePacks })
-        .from(locationStock)
-        .where(and(eq(locationStock.locationId, location.id), eq(locationStock.itemId, item.id)));
-      const previousPacks = existing?.loosePacks ?? 0;
+    if (await needsApproval(session.userId)) {
+      const previousPacks = await getLoosePacks(db, location.id, item.id);
       const delta = newPacks - previousPacks;
-      if (delta === 0) return { previousPacks, delta };
+      if (delta === 0) {
+        return NextResponse.json({ error: "New packs are the same as the current packs" }, { status: 400 });
+      }
+      await assertNoPendingRequest({ kind: "PACKS", locationId: location.id, itemId: item.id });
 
-      await adjustLoosePacks(tx, location.id, item.id, delta);
-      const [event] = await tx
-        .insert(locationStockEvents)
-        .values({
-          type: "ADJUSTMENT",
-          itemId: item.id,
-          sourceLocationId: null,
-          destinationLocationId: location.id,
-          quantity: 0,
-          loosePacks: delta,
-          userId: session.userId,
-        })
-        .returning({ id: locationStockEvents.id });
-
-      await tx.insert(stockAdjustmentLogs).values({
+      const request = await createAdjustmentRequest({
         kind: "PACKS",
-        locationId: location.id,
-        itemId: item.id,
-        previousQuantity: previousPacks,
-        newQuantity: newPacks,
-        delta,
-        reason: reason || null,
-        eventId: event.id,
+        note: reason,
         userId: session.userId,
+        lines: [
+          {
+            locationId: location.id,
+            itemId: item.id,
+            systemQuantity: previousPacks,
+            requestedQuantity: newPacks,
+            delta,
+            unmarkedOnly: false,
+          },
+        ],
       });
-      return { previousPacks, delta };
-    });
 
-    if (result.delta === 0) {
-      return NextResponse.json({ error: "New packs are the same as the current packs" }, { status: 400 });
+      return NextResponse.json(
+        {
+          pending: true,
+          requestCode: request.requestCode,
+          locationCode: location.code,
+          itemSku: item.sku,
+          previousPacks,
+          newPacks,
+          delta,
+          reason,
+        },
+        { status: 202 }
+      );
     }
 
+    const result = await db.transaction((tx) =>
+      applyPacksAdjustment(tx, { location, item, setTo: newPacks, reason, userId: session.userId })
+    );
+
     return NextResponse.json({
+      pending: false,
       locationCode: location.code,
       itemSku: item.sku,
-      previousPacks: result.previousPacks,
-      newPacks,
+      previousPacks: result.previousQuantity,
+      newPacks: result.newQuantity,
       delta: result.delta,
-      reason: reason || undefined,
+      reason,
     });
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Failed to adjust packs";
-    return NextResponse.json({ error: message }, { status: 409 });
+    return adjustmentErrorResponse(err);
   }
 }

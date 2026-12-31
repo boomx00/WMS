@@ -6,7 +6,7 @@
 // Plain module: no "use client", safe on the server.
 
 // From app/scan/ScanForms.tsx
-export const SCAN_TABS_LABELS = { th_adjust_packs: "Adjust Packs", th_approvals: "Approvals" };
+export const SCAN_TABS_LABELS = { th_adjust_packs: "Adjust Packs", th_approvals: "Approvals", th_my_requests: "My Requests" };
 
 // From app/scan/_forms/AdjustForm.tsx
 export const ADJUST_FORM_LABELS = {
@@ -31,6 +31,18 @@ export const ADJUST_PACKS_FORM_LABELS = {
     "Directly correct the loose packs of a SKU at a packs location — for count differences or entry mistakes. Logged as an ADJUSTMENT event in packs.",
   packs_location: "Packs location",
   corrected_packs: "Corrected Packs",
+  sent_for_approval: "Sent for approval as",
+  stock_changes_after_approval: "Stock changes once it's approved (System Control → Approvals).",
+  reason_required: "Reason",
+  reason_missing: "Fill in the reason first",
+};
+
+// From app/scan/_forms/CorrectQtyForm.tsx
+export const CORRECT_QTY_FORM_LABELS = {
+  sent_for_approval: "Sent for approval as",
+  stock_changes_after_approval: "Stock changes once it's approved (System Control → Approvals).",
+  reason_required: "Reason",
+  reason_missing: "Fill in the reason first",
 };
 
 // From app/scan/_forms/AdjustmentHistory.tsx
@@ -69,6 +81,8 @@ export const ADJUSTMENT_APPROVALS_LABELS = {
   th_applied: "Applied",
   kind_location: "Adjust",
   kind_bulk: "Bulk",
+  kind_packs: "Packs",
+  kind_pallet_qty: "Pallet Qty",
   review_note: "Note (optional, shown to the requester)",
   approve: "Approve",
   reject: "Reject",
@@ -87,6 +101,7 @@ export const SCAN_EXTRA_LABELS = {
   ...ADJUST_FORM_LABELS,
   ...ADJUST_BULK_FORM_LABELS,
   ...ADJUST_PACKS_FORM_LABELS,
+  ...CORRECT_QTY_FORM_LABELS,
   ...ADJUSTMENT_HISTORY_LABELS,
   ...ADJUSTMENT_APPROVALS_LABELS,
 };

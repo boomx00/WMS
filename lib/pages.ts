@@ -15,6 +15,10 @@ export type AppPage = {
   path: string;
   label: string;
   superOnly?: boolean;
+  // The navbar dropdown it sits under. On /permissions, pages sharing a
+  // `group` are listed under a parent row that ticks all of them. Keep them
+  // next to each other in APP_PAGES.
+  group?: string;
 };
 
 export const APP_PAGES: AppPage[] = [
@@ -30,8 +34,8 @@ export const APP_PAGES: AppPage[] = [
   { path: "/analytics", label: "Analytics" },
   { path: "/stock-opname", label: "Stock Opname" },
   { path: "/other-transactions", label: "Other Transactions" },
-  { path: "/items", label: "Items" },
-  { path: "/locations", label: "Locations" },
+  { path: "/items", label: "Product List", group: "Master Data" },
+  { path: "/locations", label: "Location List", group: "Master Data" },
   { path: "/settings", label: "Settings" },
   { path: "/users", label: "Users", superOnly: true },
   { path: "/roles", label: "Roles", superOnly: true },
@@ -100,7 +104,7 @@ export const APP_ACTIONS: AppAction[] = [
     key: "scan.approveAdjustments",
     page: "/scan",
     label: "Approve adjustments",
-    hint: "Approve / reject Adjust and Bulk Adjust requests; their own adjustments skip approval",
+    hint: "Approve / reject Adjust, Bulk Adjust, Adjust Packs and Correct Qty requests; their own adjustments skip approval",
   },
   {
     key: "locations.edit",
